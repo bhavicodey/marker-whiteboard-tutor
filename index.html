@@ -325,13 +325,25 @@ function saveBoard(){if(curTitle&&(inkPrims.length||strokes.length)){boards.push
 const estSec=s=>String(s).split(/\s+/).filter(Boolean).length/2.6/rate;
 const eqOn=v=>$('#eq').classList.toggle('on',v);
 async function speak(text,id){text=String(text||'').slice(0,1900);if(!text)return;
+ if(!muted&&natural()){const b=await voiceFor(text);if(id!==runId)return;if(b){await playBlob(b);return}}
  try{if(!muted&&tts)await tts.speak(text,{voice:$('#voice').value,rate});
   else if(!muted&&synth){await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.rate=rate;u.voice=synth.getVoices().find(v=>v.name===$('#voice').value)||null;u.onend=u.onerror=r;synth.cancel();synth.speak(u);eqOn(true);setTimeout(r,(estSec(text)*2+6)*1000)});eqOn(false)}
   else await frames(estSec(text)*.9,()=>{},id)}
  catch(e){if(e&&e.code==='not_granted'){tts=null;$('#voice').hidden=true}else if(id===runId&&e&&e.code==='rate_limited')await frames(estSec(text)*.8,()=>{},id)}}
-function hush(){safe(()=>tts&&tts.stop());safe(()=>synth&&synth.cancel());wipeCtx(g.live);eqOn(false)}
-function setPaused(v){paused=v;if(tts)safe(()=>v?tts.pause():tts.resume());if(synth)safe(()=>v?synth.pause():synth.resume());$('#pauseBtn').setAttribute('aria-label',v?'Resume':'Pause');$('#pauseBtn').classList.toggle('on',v);$('#pauseIco').innerHTML=v?ICO.play:ICO.pause}
+function hush(){stopAudio();safe(()=>tts&&tts.stop());safe(()=>synth&&synth.cancel());wipeCtx(g.live);eqOn(false)}
+function setPaused(v){paused=v;if(curAudio)safe(()=>v?curAudio.pause():curAudio.play());if(tts)safe(()=>v?tts.pause():tts.resume());if(synth)safe(()=>v?synth.pause():synth.resume());$('#pauseBtn').setAttribute('aria-label',v?'Resume':'Pause');$('#pauseBtn').classList.toggle('on',v);$('#pauseIco').innerHTML=v?ICO.play:ICO.pause}
 const say=t=>{$('#capT').textContent=t};
+const AURA=[['thalia','Thalia'],['luna','Luna'],['athena','Athena'],['helena','Helena'],['orion','Orion'],['apollo','Apollo'],['arcas','Arcas'],['zeus','Zeus']];
+let curAudio=null;const ttsCache=new Map();
+const natural=()=>!!SERVER_URL&&$('#voice').value.startsWith('aura:');
+function voiceFor(text){if(!natural())return Promise.resolve(null);text=String(text||'').slice(0,1900);const k=$('#voice').value+'|'+text;
+ if(!ttsCache.has(k)){if(ttsCache.size>60)ttsCache.delete(ttsCache.keys().next().value);
+  ttsCache.set(k,fetch(SERVER_URL+'/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text.slice(0,1200),voice:$('#voice').value.slice(5)})}).then(r=>r.ok?r.blob():null).then(b=>b&&b.size>200?b:null).catch(()=>null))}
+ return ttsCache.get(k)}
+function playBlob(b){return new Promise(res=>{const a=new Audio(URL.createObjectURL(b));curAudio=a;a.playbackRate=rate;
+ const done=()=>{if(a._fin)return;a._fin=1;eqOn(false);if(curAudio===a)curAudio=null;URL.revokeObjectURL(a.src);res()};
+ a._done=done;a.onplay=()=>eqOn(true);a.onended=done;a.onerror=done;if(paused)return;a.play().catch(done)})}
+function stopAudio(){if(curAudio){const a=curAudio;safe(()=>a.pause());a._done()}}
 const thinking=v=>{penEl.classList.toggle('think',v);$('#thk').hidden=!v};
 
 /* ---------- lesson stream ---------- */
@@ -342,7 +354,7 @@ class Feed{constructor(){this.q=[];this.objs=[];this.w=null;this.done=false;this
 function scanner(on){const st={pos:0,depth:0,start:0,str:false,esc:false};return text=>{if(!text.includes('{'))return;if(text.length<st.pos)Object.assign(st,{pos:0,depth:0,str:false,esc:false});
  for(let i=st.pos;i<text.length;i++){const ch=text[i];if(st.str){if(st.esc)st.esc=false;else if(ch==='\\')st.esc=true;else if(ch==='"')st.str=false;continue}
   if(ch==='"'){if(st.depth)st.str=true;continue}if(ch==='{'){if(!st.depth)st.start=i;st.depth++}else if(ch==='}'&&st.depth){if(!--st.depth){try{on(JSON.parse(text.slice(st.start,i+1)))}catch(e){}}}}st.pos=text.length}}
-function gen(messages){const f=new Feed(),sc=scanner(o=>{if(o&&typeof o.t==='string')f.push(o)});
+function gen(messages){const f=new Feed(),sc=scanner(o=>{if(o&&typeof o.t==='string'){if(!muted){const t=o.t==='step'||o.t==='end'?o.say:o.q;if(t)voiceFor(String(t))}f.push(o)}});
  sample(messages,{signal:f.ctrl.signal,cache:false,modelTier:'default',onText:({text})=>{f.text=text;sc(text)}})
  .then(r=>{f.raw=(r&&r.text)||f.text;f.text=f.raw;sc(f.raw);if(!f.objs.length)f.err={code:'empty'};f.end()})
  .catch(e=>{f.err=e||{code:'error'};f.end()});return f}
@@ -461,8 +473,8 @@ $('#mic').onclick=()=>{if(!dict)return;if(listening){safe(()=>dict.stop());retur
  const r=dict.start();if(r&&r.catch)r.catch(e=>{listening=false;byMic=false;micUI();if(e&&e.code==='not_granted')$('#mic').hidden=true;if(pausedByMic){pausedByMic=false;setPaused(false)}});
  byMic=true;base=$('#inp').value.trim()?$('#inp').value.trim()+' ':'';if(mode==='busy'&&!paused){setPaused(true);pausedByMic=true}else safe(()=>tts&&tts.stop())};
 $('#pauseBtn').onclick=()=>setPaused(!paused);
-$('#muteBtn').onclick=()=>{muted=!muted;$('#muteIco').innerHTML=muted?ICO.off:ICO.on;$('#muteBtn').classList.toggle('on',muted);$('#muteBtn').setAttribute('aria-label',muted?'Unmute voice':'Mute voice');if(muted){safe(()=>tts&&tts.stop());safe(()=>synth&&synth.cancel())}};
-$('#rate').onchange=e=>{rate=+e.target.value||1};
+$('#muteBtn').onclick=()=>{muted=!muted;if(muted)stopAudio();$('#muteIco').innerHTML=muted?ICO.off:ICO.on;$('#muteBtn').classList.toggle('on',muted);$('#muteBtn').setAttribute('aria-label',muted?'Unmute voice':'Mute voice');if(muted){safe(()=>tts&&tts.stop());safe(()=>synth&&synth.cancel())}};
+$('#rate').onchange=e=>{rate=+e.target.value||1;if(curAudio)curAudio.playbackRate=rate};
 $('#newBtn').onclick=newTopic;$('#backBtn').onclick=()=>viewBoard(null);
 document.addEventListener('keydown',e=>{if(e.code!=='Space'||/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName))return;if(mode==='busy'){e.preventDefault();setPaused(!paused)}});
 SUGG.forEach(s=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=s;b.onclick=()=>start(s);$('#sugg').append(b)});
@@ -496,10 +508,14 @@ $('#settings').addEventListener('close',()=>{const d=$('#settings');if(d.returnV
 function updFine(){$('#fine').textContent=sample?'Lessons are generated live by Claude and can make mistakes. Draw on the board anytime with the markers in the tray.':'Add your Claude API key in Settings (the gear, top right) for live lessons. Without one, a built-in synthetic division sample plays.'}
 
 /* ---------- browser voice + speech recognition ---------- */
-function loadVoices(){const all=synth.getVoices(),vs=all.filter(v=>/^en/i.test(v.lang)),sel=$('#voice'),cur=sel.value;sel.innerHTML='';
- (vs.length?vs:all).slice(0,40).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^(Microsoft|Google)\s*/,'').slice(0,30);sel.append(o)});
- const pref=[...sel.options].find(o=>/natural|google us|samantha|aria|jenny|ava/i.test(o.value));
- if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;else if(pref)sel.value=pref.value;sel.hidden=!sel.options.length}
+function loadVoices(){const sel=$('#voice'),cur=sel.value;sel.innerHTML='';
+ if(SERVER_URL){const g=document.createElement('optgroup');g.label='Natural voices';AURA.forEach(([v,n])=>{const o=document.createElement('option');o.value='aura:'+v;o.textContent='Voice: '+n;g.append(o)});sel.append(g)}
+ if(synth){const all=synth.getVoices(),vs=all.filter(v=>/^en/i.test(v.lang)),list=(vs.length?vs:all).slice(0,40);if(list.length){const g=document.createElement('optgroup');g.label='Browser voices';list.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^(Microsoft|Google)\s*/,'').slice(0,30);g.append(o)});sel.append(g)}}
+ let saved='';try{saved=localStorage.getItem('marker.voice')||''}catch(e){}
+ const want=cur||saved,has=v=>[...sel.options].some(o=>o.value===v);
+ if(want&&has(want))sel.value=want;else if(SERVER_URL)sel.value='aura:thalia';else{const pref=[...sel.options].find(o=>/natural|google us|samantha|aria|jenny|ava/i.test(o.value));if(pref)sel.value=pref.value}
+ sel.hidden=!sel.options.length}
+$('#voice').onchange=e=>{try{localStorage.setItem('marker.voice',e.target.value)}catch(x){}if(mode!=='busy'&&!muted){const id=runId;stopAudio();safe(()=>synth&&synth.cancel());speak('Hi! This is how I will sound while I teach you.',id)}};
 function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let rec=null;const h={p:()=>{},f:()=>{},s:()=>{}};
  return{onPartial:f=>{h.p=f},onFinal:f=>{h.f=f},onState:f=>{h.s=f},
   start(){rec=new SR();rec.lang=navigator.language||'en-US';rec.interimResults=true;rec.continuous=false;
@@ -508,7 +524,7 @@ function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
    rec.start();return Promise.resolve()},
   stop(){safe(()=>rec&&rec.stop());return Promise.resolve()}}}
 sample=(SERVER_URL||apiKey)?claudeCall:null;canSee=true;if(SERVER_URL){$('#keyIn').closest('label').hidden=true;$('#keyIn').closest('label').nextElementSibling.hidden=true;$('#forgetKey').hidden=true}dict=makeDict();
-if(synth){loadVoices();synth.onvoiceschanged=loadVoices}else{$('#voice').hidden=true;$('#muteBtn').hidden=true}
+loadVoices();if(synth)synth.onvoiceschanged=loadVoices;if(!synth&&!SERVER_URL)$('#muteBtn').hidden=true;
 if(dict){$('#mic').hidden=false;
  dict.onPartial(({text})=>{$('#inp').value=base+text});
  dict.onFinal(({text})=>{base+=text+' ';$('#inp').value=base});

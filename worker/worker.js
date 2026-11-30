@@ -1,11 +1,14 @@
 // Marker lesson server (Cloudflare Worker).
-// Keeps your Anthropic API key secret: the website talks to this Worker,
-// and only this Worker talks to Anthropic using the ANTHROPIC_API_KEY secret.
+// POST /     -> Claude lessons (uses the ANTHROPIC_API_KEY secret)
+// POST /tts  -> natural voice audio (uses the Workers AI binding named AI)
 
 const ALLOWED_ORIGINS = ['https://bhavicodey.github.io']; // sites allowed to use this server
 const MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'];
+const VOICES = ['thalia', 'luna', 'athena', 'helena', 'orion', 'apollo', 'arcas', 'zeus'];
 const MAX_TOKENS = 4096;   // cap on each reply's length
-const PER_MINUTE = 20;     // requests allowed per visitor per minute
+const PER_MINUTE = 20;     // lesson requests per visitor per minute
+const TTS_PER_MINUTE = 40; // voice requests per visitor per minute
+const MAX_TTS_CHARS = 1200;
 
 const hits = new Map();
 
@@ -26,6 +29,16 @@ function fail(status, message, origin) {
   });
 }
 
+function limited(key, max) {
+  const now = Date.now();
+  const recent = (hits.get(key) || []).filter(t => now - t < 60000);
+  if (recent.length >= max) return true;
+  recent.push(now);
+  hits.set(key, recent);
+  if (hits.size > 5000) hits.clear();
+  return false;
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
@@ -36,19 +49,28 @@ export default {
     }
     if (!allowed) return fail(403, 'This site is not allowed to use this server.');
     if (req.method !== 'POST') return fail(405, 'Use POST.', origin);
-    if (!env.ANTHROPIC_API_KEY) return fail(500, 'The ANTHROPIC_API_KEY secret is not set.', origin);
 
-    // Simple per-visitor rate limit.
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
-    const now = Date.now();
-    const recent = (hits.get(ip) || []).filter(t => now - t < 60000);
-    if (recent.length >= PER_MINUTE) return fail(429, 'Too many requests. Wait a minute and try again.', origin);
-    recent.push(now);
-    hits.set(ip, recent);
-    if (hits.size > 5000) hits.clear();
+    const path = new URL(req.url).pathname;
 
     let body;
     try { body = await req.json(); } catch { return fail(400, 'Bad request.', origin); }
+
+    if (path === '/tts') {
+      if (!env.AI) return fail(500, 'The Workers AI binding (AI) is not set.', origin);
+      if (limited('tts:' + ip, TTS_PER_MINUTE)) return fail(429, 'Too many voice requests.', origin);
+      const text = String(body.text || '').slice(0, MAX_TTS_CHARS).trim();
+      if (!text) return fail(400, 'No text.', origin);
+      const speaker = VOICES.includes(body.voice) ? body.voice : VOICES[0];
+      const audio = await env.AI.run('@cf/deepgram/aura-2-en', { text, speaker, encoding: 'mp3' }, { returnRawResponse: true });
+      const headers = new Headers(cors(origin));
+      headers.set('content-type', 'audio/mpeg');
+      headers.set('cache-control', 'no-store');
+      return new Response(audio.body, { status: audio.status || 200, headers });
+    }
+
+    if (!env.ANTHROPIC_API_KEY) return fail(500, 'The ANTHROPIC_API_KEY secret is not set.', origin);
+    if (limited(ip, PER_MINUTE)) return fail(429, 'Too many requests. Wait a minute and try again.', origin);
 
     // Only forward the fields the app needs, with limits applied.
     const clean = {

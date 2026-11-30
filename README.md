@@ -8,7 +8,7 @@ It's one static file (`index.html`) powered by Claude.
 
 - **Live lessons on anything.** Math, history, science and more, built by Claude one short scene at a time and adapted to how you're doing.
 - **A marker that really draws.** It writes in handwriting and draws arrows, circles, underlines, highlighting, tables (including synthetic division), timelines, graphs and freehand sketches. An eraser wipes the board between ideas.
-- **Voice in and out.** The tutor speaks using your browser's voices. Tap the mic to ask or answer out loud (Chrome or Edge).
+- **Voice in and out.** The tutor speaks with natural voices (Deepgram Aura 2 via Cloudflare Workers AI: Thalia, Luna, Athena, Helena, Orion, Apollo, Arcas, Zeus), falling back to your browser's voices if needed. Tap the mic to ask or answer out loud (Chrome or Edge).
 - **Constant check-ins.** Every scene ends with an understanding check or a practice problem.
 - **Draw your answer and it corrects you.** Write on the board with the tray markers and press *Check my work*. Claude looks at your handwriting and circles mistakes in red, writes corrections and explains.
 - **Interrupt anytime.** Ask a question mid-lesson and it stops to answer.
@@ -20,7 +20,7 @@ Visitors don't need a key. The app sends lesson requests to a small Cloudflare W
 
 The Worker only accepts requests from this site, allows the three models below, caps reply length, and limits each visitor to 20 requests a minute. Set a monthly spend limit in the Anthropic Console as a backstop.
 
-To run your own copy: deploy `worker/worker.js` as a Cloudflare Worker, add your key as a secret named `ANTHROPIC_API_KEY`, put your site's address in `ALLOWED_ORIGINS`, and set `SERVER_URL` in `index.html` to the Worker's URL. If `SERVER_URL` is empty, the app asks each visitor for their own key instead.
+To run your own copy: deploy `worker/worker.js` as a Cloudflare Worker, add your key as a secret named `ANTHROPIC_API_KEY`, add a Workers AI binding named `AI` (for the natural voices), put your site's address in `ALLOWED_ORIGINS`, and set `SERVER_URL` in `index.html` to the Worker's URL. If `SERVER_URL` is empty, the app asks each visitor for their own key instead.
 
 ## Running it
 
