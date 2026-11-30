@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marker — AI Whiteboard Tutor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a warm, energetic teacher who wants it to click for you
+   IDEA: a real wall-mounted whiteboard — aluminium frame, marker tray, glossy surface with eraser ghosts
+   PICTURE: the board itself; a marker that lifts out of the tray, travels, writes, and goes back
+   COLOUR and TYPE: deep classroom-blue wall, white board, marker-cap inks, highlighter-yellow accent; Kalam on the board, Figtree in the room
+   LAYOUT: slim top bar, the board as hero, live captions under it, one talk-back dock */
+:root{color-scheme:light dark;--wall:light-dark(#2b3c5c,#121a2c);--wall2:light-dark(#1c2843,#0a101c);--on:#f1f4f9;--mut:light-dark(#c3ccdb,#98a4b8);--board:light-dark(#fdfdfc,#eceee9);--board2:light-dark(#f0f2f0,#e0e3de);--glass:rgba(255,255,255,.08);--line:rgba(255,255,255,.17);--hl:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--wall) 72%,#8aa0c8) 0,var(--wall) 45%,var(--wall2) 100%) fixed;color:var(--on);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+[hidden]{display:none!important}
+dialog{background:#1e2a44;color:var(--on);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(480px,92vw)}dialog::backdrop{background:rgba(5,10,20,.65)}
+dialog h2{margin:0 0 14px;font:700 28px/1.1 Kalam,cursive}dialog label{display:grid;gap:6px;font-weight:600;margin-bottom:12px}
+dialog input,dialog select{height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);padding:0 12px;font-size:16px;color:var(--on)}dialog .fine{margin:-4px 0 14px}
+.top{display:flex;align-items:center;gap:12px;padding:12px max(3vw,14px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font:700 28px/1 Kalam,cursive}
+.brand svg{width:40px;height:10px}
+.topic{flex:1 1 160px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ib,.tb,select{height:44px;border-radius:12px;background:var(--glass);border:1px solid var(--line);cursor:pointer}
+.ib{width:44px;display:grid;place-items:center;padding:0}.ib svg{width:20px;height:20px}
+.ib.on{background:var(--hl);color:#1b1f27;border-color:transparent}
+.tb{padding:0 14px;font-weight:600}select{padding:0 10px}option{color:#1d2129;background:#fff}
+.room{display:flex;justify-content:center;padding:0 max(3vw,10px) 28px}
+.stage{width:min(100%,1180px,calc((100dvh - 290px)*1.62));min-width:min(100%,340px);display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mut);cursor:pointer;font-size:14px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.on{background:var(--on);color:#1b2540;border-color:transparent;font-weight:600}
+.frame{position:relative;padding:12px 12px 0;border-radius:12px;background:linear-gradient(180deg,#eef1f4,#c3cad2 8%,#dfe3e8 50%,#b5bdc6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 34px 70px -20px rgba(0,0,0,.6),0 8px 18px rgba(0,0,0,.3)}
+.board{position:relative;aspect-ratio:1000/620;background:linear-gradient(180deg,var(--board),var(--board2));border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),inset 0 3px 10px rgba(0,0,0,.14)}
+.board canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:3px}
+#ghost{opacity:.035;filter:blur(1.4px)}#mine{z-index:3;touch-action:none}
+.sheen{position:absolute;inset:0;pointer-events:none;border-radius:3px;z-index:2;background:linear-gradient(112deg,transparent 28%,rgba(255,255,255,.28) 34%,transparent 41%,transparent 63%,rgba(255,255,255,.18) 66%,transparent 70%),radial-gradient(38% 26% at 20% 72%,rgba(110,120,140,.07),transparent 70%),radial-gradient(26% 22% at 80% 26%,rgba(110,120,140,.06),transparent 70%)}
+#pen{position:absolute;left:0;top:0;z-index:6;pointer-events:none;filter:drop-shadow(5px 7px 4px rgba(20,30,50,.3));transition:opacity .3s;will-change:transform}
+#pen.lift{filter:drop-shadow(12px 18px 9px rgba(20,30,50,.22))}#pen.away{opacity:0}
+#pen .rot{position:absolute;left:-14px;top:-132px;width:28px;height:132px;transform-origin:14px 132px}
+#pen.think .pi{animation:tap .8s ease-in-out infinite}@keyframes tap{50%{transform:translateY(-12px)}}
+#pen svg{display:block;width:28px;height:132px}.cp{fill:var(--cap,#1d2129)}
+#eraser{position:absolute;left:0;top:0;z-index:6;width:110px;height:46px;border-radius:8px;pointer-events:none;background:linear-gradient(180deg,#3a4150 0 55%,#d8d1c0 55%);box-shadow:6px 10px 14px rgba(20,30,50,.3),inset 0 2px 0 rgba(255,255,255,.2)}
+.vbar{position:absolute;left:10px;top:10px;z-index:7;display:flex;gap:10px;align-items:center;background:rgba(27,37,64,.94);color:#fff;padding:5px 5px 5px 14px;border-radius:999px;font-weight:600;font-size:14px;max-width:calc(100% - 20px)}
+.vbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board.viewing #live,.board.viewing #pen,.board.viewing #ghost{visibility:hidden}.board.viewing #mine{pointer-events:none}
+.tray{display:flex;align-items:center;gap:10px;min-height:58px;margin:0 -12px;padding:0 14px;border-radius:0 0 12px 12px;background:linear-gradient(180deg,#9aa3ad,#e9edf1 18%,#cdd3da 60%,#a7b0ba);box-shadow:inset 0 3px 4px rgba(0,0,0,.25);color:#1d2129}
+.tools{display:flex;align-items:center;gap:2px}
+.mk{width:62px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;transition:transform .15s}
+.mk svg{width:58px;height:13px;filter:drop-shadow(0 2px 1px rgba(0,0,0,.3))}
+.mk.on{transform:translateY(-6px)}.mk.on svg{filter:drop-shadow(0 7px 3px rgba(0,0,0,.25))}
+.mk.er{width:54px}.mk.er span{width:44px;height:20px;border-radius:4px;background:linear-gradient(180deg,#3a4150 0 55%,#d8d1c0 55%);box-shadow:0 2px 2px rgba(0,0,0,.3)}
+.rest{flex:1;align-self:stretch}.acts{display:flex;gap:6px}
+.tbtn{height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.55);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;color:#1d2129}
+.tbtn.pri{background:#1d2129;color:#fff;border-color:transparent}.tbtn:disabled{opacity:.45;cursor:default}
+.cap{display:flex;gap:14px;align-items:flex-start;min-height:60px;padding:2px 4px}
+.eq{flex:none;display:flex;gap:3px;align-items:center;height:28px}
+.eq i{width:4px;height:6px;border-radius:2px;background:var(--hl);opacity:.45}
+.eq.on i{opacity:1;animation:eq .9s ease-in-out infinite}.eq.on i:nth-child(2){animation-delay:-.3s}.eq.on i:nth-child(3){animation-delay:-.6s}.eq.on i:nth-child(4){animation-delay:-.15s}
+@keyframes eq{0%,100%{height:6px}50%{height:24px}}
+#capT{margin:0;font-size:clamp(17px,1.7vw,20px);line-height:1.45;max-width:72ch;text-wrap:pretty}
+.thk{display:inline-flex;gap:4px;padding-top:12px}.thk i{width:6px;height:6px;border-radius:50%;background:var(--mut);animation:bl 1.2s infinite}.thk i:nth-child(2){animation-delay:.2s}.thk i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.dock{display:grid;gap:10px}
+.card{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:10px}
+.q{margin:0;font:700 clamp(20px,2vw,24px)/1.25 Kalam,cursive}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.08);cursor:pointer;font-weight:600}
+.btn:hover{background:rgba(255,255,255,.15)}.btn.pri{background:var(--hl);color:#1b1f27;border-color:transparent}
+.lvl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--mut);font-size:14px}
+.lvl button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;color:var(--mut)}
+.lvl button[aria-checked=true]{background:var(--on);color:#1b2540;border-color:transparent;font-weight:600}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;height:54px;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.22);padding:0 16px;font-size:16px;color:var(--on)}
+.ask input::placeholder{color:var(--mut)}
+.round{width:54px;height:54px;flex:none;border-radius:16px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;cursor:pointer;padding:0}
+.round svg{width:22px;height:22px}.send{background:var(--hl);color:#1b1f27;border-color:transparent}
+.mic.on{background:#e0362c;border-color:transparent;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,54,44,.55)}100%{box-shadow:0 0 0 14px rgba(224,54,44,0)}}
+.fine{margin:0;color:var(--mut);font-size:13px}
+@media(max-width:640px){.tray{flex-wrap:wrap;padding:6px 10px;gap:4px}.rest{display:none}.acts{margin-left:auto}.mk{width:44px}.mk svg{width:42px}.tbtn{padding:0 9px}.topic{order:3;flex-basis:100%}.brand{font-size:24px}}
+@media(prefers-reduced-motion:reduce){#pen.think .pi,.eq.on i,.mic.on,.thk i{animation:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="mb" x1="0" x2="1"><stop offset="0" stop-color="#cfd4da"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#e8ebee"/><stop offset="1" stop-color="#aeb6bf"/></linearGradient>
+<linearGradient id="mc" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".4" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient></defs></svg>
+<header class="top">
+ <div class="brand"><svg viewBox="0 0 132 28" style="--cap:#ffd23f" id="logo"></svg>Marker</div>
+ <div class="topic" id="topic">Your AI whiteboard tutor</div>
+ <div class="ctrls">
+  <button class="ib" id="pauseBtn" aria-label="Pause" hidden><svg viewBox="0 0 24 24" fill="currentColor" id="pauseIco"></svg></button>
+  <button class="ib" id="muteBtn" aria-label="Mute voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="muteIco"></svg></button>
+  <select id="voice" aria-label="Voice"></select>
+  <select id="rate" aria-label="Speaking speed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select>
+  <button class="ib" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button class="tb" id="newBtn">New topic</button>
+ </div>
+</header>
+<main class="room"><div class="stage">
+ <nav class="chips" id="chips" aria-label="Boards from this lesson" hidden></nav>
+ <div class="frame">
+  <div class="board" id="board">
+   <canvas id="ghost"></canvas><canvas id="ink"></canvas><canvas id="live"></canvas>
+   <div class="sheen"></div>
+   <canvas id="mine" aria-label="Whiteboard. Draw here with your marker."></canvas>
+   <div id="pen"><div class="rot"><div class="pi" id="penSvg"></div></div></div>
+   <div id="eraser" hidden></div>
+   <div class="vbar" id="vbar" hidden><span id="viewT"></span><button class="btn pri" id="backBtn" type="button">Back to lesson</button></div>
+  </div>
+  <div class="tray">
+   <div class="tools" id="tools" role="group" aria-label="Your markers"></div>
+   <div class="rest" id="rest"></div>
+   <div class="acts"><button class="tbtn" id="undoBtn" type="button">Undo</button><button class="tbtn" id="clrBtn" type="button">Clear mine</button><button class="tbtn pri" id="chkBtn" type="button">Check my work</button></div>
+  </div>
+ </div>
+ <div class="cap" aria-live="polite"><div class="eq" id="eq"><i></i><i></i><i></i><i></i></div><p id="capT"></p><span class="thk" id="thk" hidden><i></i><i></i><i></i></span></div>
+ <section class="dock">
+  <div class="card" id="welcomeCard">
+   <p class="q">What do you want to learn?</p>
+   <div class="btns" id="sugg"></div>
+   <div class="lvl" role="radiogroup" aria-label="Level" id="lvl">Level:</div>
+  </div>
+  <div class="card" id="card" hidden><p class="q" id="cardQ"></p><div class="btns" id="cardB"></div></div>
+  <form class="ask" id="ask"><input id="inp" autocomplete="off" aria-label="Type a topic, answer or question"><button type="button" class="round mic" id="mic" aria-label="Speak instead of typing" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="round send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+  <p class="fine" id="fine">Lessons are generated live by Claude and can make mistakes. Draw on the board anytime with the markers in the tray.</p>
+ </section>
+</div></main>
+<dialog id="settings"><form method="dialog">
+ <h2>Settings</h2>
+ <label>Claude API key<input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+ <p class="fine">Saved only in this browser and sent only to api.anthropic.com. Create one at console.anthropic.com. Usage is billed to your Anthropic account.</p>
+ <label>Model<select id="modelIn"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (fast, recommended)</option><option value="claude-opus-5-5">Claude Opus 5.5 (smartest, slower)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option></select></label>
+ <div class="btns"><button class="btn pri" value="save">Save</button><button class="btn" value="cancel">Cancel</button><button class="btn" type="button" id="forgetKey">Forget key</button></div>
+</form></dialog>
+<script>
+{
+const $=s=>document.querySelector(s);
+const W=1000,H=620,WR=145;
+const COL={black:'#1d2129',blue:'#1f56c9',red:'#d8342b',green:'#178a4c',orange:'#dd7410',purple:'#7a3fc2',gray:'#8d939c',yellow:'#ffd84a'};
+const col=c=>COL[c]||(/^#[0-9a-f]{6}$/i.test(String(c||''))?c:COL.black);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const num=(v,d)=>(v===null||v===''||v===undefined||!Number.isFinite(+v))?d:+v;
+const safe=f=>{try{const r=f();if(r&&r.catch)r.catch(()=>{})}catch(e){}};
+const ez=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+
+const MKI='<rect class="cp" x="3" y="0" width="22" height="36" rx="7"/><rect x="3" y="0" width="22" height="36" rx="7" fill="url(#mc)"/><rect class="cp" x="1.5" y="30" width="25" height="7" rx="2.5"/><rect x="4.5" y="37" width="19" height="68" rx="2" fill="url(#mb)"/><rect class="cp" x="4.5" y="58" width="19" height="24" opacity=".92"/><rect x="4.5" y="58" width="19" height="24" fill="url(#mc)" opacity=".6"/><path d="M4.5 105h19l-4 12h-11z" fill="url(#mb)"/><path class="cp" d="M10.5 117h7l-2.3 15h-2.4z"/>';
+const MK_V=`<svg viewBox="0 0 28 132" aria-hidden="true">${MKI}</svg>`;
+const MK_H=`<svg viewBox="0 0 132 28" aria-hidden="true"><g transform="translate(0 28) rotate(-90)">${MKI}</g></svg>`;
+$('#penSvg').innerHTML=MK_V;$('#logo').innerHTML=`<g transform="translate(0 28) rotate(-90)">${MKI}</g>`;
+const ICO={pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',play:'<path d="M7 5l12 7-12 7z"/>',on:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',off:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>'};
+$('#pauseIco').innerHTML=ICO.pause;$('#muteIco').innerHTML=ICO.on;
+
+const SYS=`You are Marker, a brilliant, warm whiteboard tutor teaching one learner live. You talk out loud while drawing with markers on a whiteboard, like the best teacher they have ever had: clear, visual, encouraging, a little playful, never condescending. You check understanding constantly and adapt.
+
+OUTPUT: JSON Lines only. One compact JSON object per line and nothing else: no markdown, no code fences, no commentary.
+
+Each reply is ONE short scene:
+1. {"t":"scene","title":"Bring down and multiply","clear":true}
+2. Two to five steps: {"t":"step","say":"...","draw":[ ...ops... ]}
+3. Exactly one closing line, one of:
+ {"t":"check","q":"..."}  an understanding check. Vary it: "Does that make sense?", or ask them to predict the next move, or explain why in their own words.
+ {"t":"practice","q":"spoken instructions","task":"short written task","answer":"full correct answer with key steps","area":[x,y,w,h]}  the learner handwrites the answer on the board inside area. Leave that rectangle EMPTY (the app draws a dashed box). Write the task on the board too, just above the area.
+ {"t":"end","say":"wrap-up"}  only when the topic is fully taught and practised.
+
+SPEECH ("say"): 1 to 3 short spoken sentences, at most 45 words, worded the way you'd say them aloud ("x squared", "negative three", "seventeen eighty-nine"). No symbols, markdown or emoji. Point at what you're drawing ("see this arrow?").
+
+THE BOARD is 1000 wide by 620 tall, origin top-left, y grows downward. Keep everything inside x 20 to 980 and y 20 to 600. Lay it out like a great teacher: title at top-left, work flowing down and to the right, generous spacing, big readable writing. Draw what each step talks about DURING that step; every step adds something visual. Colour with meaning: black for structure, blue for new information, red for the key move or a warning, green for results, orange and purple for a second and third thing being compared. Use clear:true for a fresh board whenever the board is about 70% full or the idea changes. Never overlap what is already there (you are told what's on the board).
+
+DRAW OPS (c = black|blue|red|green|orange|purple; default black):
+text {"op":"text","x":40,"y":80,"s":"Synthetic division","size":46,"c":"blue","align":"left","bold":true}  y is the BASELINE. One line per op. size 20 to 64 (titles 44 to 52, body 28 to 36, labels 20 to 24). Handwriting is about 0.5 x size wide per character, so 30 characters at size 34 is about 510px wide. Unicode like ², ³, √, π, →, ≈, ÷, × is fine.
+line {"op":"line","x1":0,"y1":0,"x2":0,"y2":0,"c":"black"}
+arrow same as line with the head at x2,y2; add "bend":-80..80 for a curved arrow.
+rect {"op":"rect","x":0,"y":0,"w":0,"h":0,"c":"black","dash":false}
+circle {"op":"circle","x":cx,"y":cy,"rx":0,"ry":0,"c":"red"}  ring something to emphasise it (about 15px bigger than the thing).
+underline {"op":"underline","x1":0,"x2":0,"y":0,"c":"red"}
+highlight {"op":"highlight","x":0,"y":0,"w":0,"h":0}  yellow highlighter over a text's box.
+dot {"op":"dot","x":0,"y":0,"c":"black"}
+path {"op":"path","pts":[[x,y],...],"c":"black","close":false}  freehand sketches: shapes, maps, simple pictures, waves, cells, buildings, people. Up to 60 points. Make them recognisable.
+table {"op":"table","x":0,"y":0,"cw":90,"ch":56,"rows":[["3","1","-2"],["","","3"]],"grid":"all","c":"black"}  grid is all|none|synthetic. Text is centred in each cell; a cell may be {"s":"0","c":"red"}. "synthetic" draws the synthetic-division bracket (divisor box at column 0, line above the last row). Use tables for division layouts, truth tables, side-by-side comparisons, fact charts. Total width = cw x columns.
+timeline {"op":"timeline","x1":60,"x2":940,"y":330,"items":[{"d":"1789","l":"Bastille falls"}],"c":"black"}  up to 8 items, evenly spaced; labels alternate above and below, so it needs about 90px free above and below y. Labels at most 18 characters.
+graph {"op":"graph","x":0,"y":0,"w":0,"h":0,"xr":[-5,5],"yr":[-4,6],"xl":"x","yl":"y","curves":[{"pts":[[x,y],...],"c":"blue"}]}  axes with ticks; curve points are DATA coordinates (compute 15 to 40 points yourself).
+
+TEACHING:
+- Level: {LEVEL}. Start from what they likely know. One idea per scene. Concrete example first, then the rule.
+- Short scenes (20 to 45 seconds of speech). End EVERY scene with check, practice or end.
+- Skills (math, science, grammar, code...): after showing an idea, give a practice problem every 1 or 2 scenes, with a short handwritten answer that fits the area (area at least 320 by 160, in empty space).
+- History, literature, ideas: tell it as a story with timelines, cause-and-effect arrows, maps, sketches, key names and dates. Practise by asking them to sketch, label, order events, or write a one-word or one-line answer in the area.
+- If they're confused: a new angle, a simpler example, slower. If they're breezing: faster and deeper.
+- Be accurate. If the topic is ambiguous, pick the most common meaning and say so briefly.`;
+
+const GRADE=`You are Marker, a warm whiteboard tutor, checking a learner's handwritten work.
+Image 1 is the whole whiteboard, 1000 by 620 px (the tutor's writing plus the learner's strokes). Image 2 is ONLY the learner's strokes, same coordinates.
+Read their handwriting carefully. Be fair: accept equivalent forms and messy-but-right work.
+Reply with ONLY one JSON object:
+{"verdict":"correct|partial|incorrect|unclear","say":"spoken feedback, at most 50 words: exactly what they got right, the specific mistake if any, and how to fix it. No symbols.","marks":[ops],"next":"continue|retry"}
+marks are drawing ops in image pixel coordinates: a green tick {"op":"path","pts":[[x,y],[x+14,y+16],[x+40,y-22]],"c":"green"}, a red ring round a mistake {"op":"circle","x":cx,"y":cy,"rx":40,"ry":26,"c":"red"}, the correction in red beside it {"op":"text","x":0,"y":0,"s":"-2","size":28,"c":"red"}, or an arrow {"op":"arrow","x1":0,"y1":0,"x2":0,"y2":0,"c":"red"}. Put marks next to their work, not on top of it. Use 1 to 4 marks. If correct, next is continue; otherwise retry.`;
+
+const ACT={
+ got:['Got it, keep going','Move on to the next idea.'],
+ other:['Explain it another way','Re-explain the last idea from a different angle, with a simpler example and smaller steps. Clear the board if it helps.'],
+ example:['Show another example','Work one more complete example on the board with different numbers or a different situation.'],
+ slower:['Slow down','Go back over the last idea slowly, one tiny step at a time.'],
+ hint:['Give me a hint','They are stuck on the practice problem. Give a short hint (1 or 2 steps, clear:false, small marks in free space; do not solve it), then end with the same practice line again (same task, answer and area).'],
+ show:['Show me how','Solve the practice problem step by step on the board (clear and rewrite it if needed), then end with a check.'],
+ next:['Next idea','Move on to the next idea.'],
+ another:['Another one like this','Give another practice problem of the same kind with new numbers. Clear the board first.'],
+ quiz:['Quiz me','Run a quick quiz over everything so far, one question at a time, starting now with a practice line.'],
+ deeper:['Go deeper','Teach a more advanced extension of this topic.']};
+const LBL={check:'Check my work',newtopic:'New topic',retry:'Try again'};let pendingTopic='';
+const PH={welcome:'Try “teach me synthetic division” or “the fall of Rome”',busy:'Ask a question anytime and I’ll stop to answer',check:'Or answer in your own words…',practice:'Draw your answer on the board, or type it here',grading:'Checking your work…'};
+const SUGG=['Teach me synthetic division','The fall of the Roman Empire','How photosynthesis works','Causes of World War I','The Pythagorean theorem','How the heart pumps blood'];
+const DEMO=[{t:'scene',title:'Synthetic division',clear:true},
+{t:'step',say:'Synthetic division is a speedy shortcut for dividing a polynomial by x minus a number. Let’s divide x cubed minus two x squared minus five x plus six, by x minus three.',draw:[{op:'text',x:40,y:72,s:'Synthetic division',size:48,c:'blue',bold:true},{op:'underline',x1:40,x2:410,y:90,c:'blue'},{op:'text',x:40,y:152,s:'(x³ − 2x² − 5x + 6) ÷ (x − 3)',size:38}]},
+{t:'step',say:'Put three in the little box, because x minus three is zero when x is three. Then write only the coefficients: one, negative two, negative five, six.',draw:[{op:'table',x:140,y:196,cw:110,ch:62,grid:'synthetic',rows:[['3','1','−2','−5','6'],['','','','',''],['','','','','']]}]},
+{t:'step',say:'Bring the one straight down. Multiply it by three, write that under negative two, and add. Then multiply, add. Multiply, add.',draw:[{op:'arrow',x1:305,y1:268,x2:305,y2:326,c:'gray'},{op:'text',x:305,y:364,s:'1',size:36,c:'green',align:'center'},{op:'text',x:415,y:302,s:'3',size:36,c:'red',align:'center'},{op:'text',x:415,y:364,s:'1',size:36,c:'green',align:'center'},{op:'text',x:525,y:302,s:'3',size:36,c:'red',align:'center'},{op:'text',x:525,y:364,s:'−2',size:36,c:'green',align:'center'},{op:'text',x:635,y:302,s:'−6',size:36,c:'red',align:'center'},{op:'text',x:635,y:364,s:'0',size:36,c:'green',align:'center'}]},
+{t:'step',say:'That last number is the remainder: zero, so it divides evenly. The rest is the answer, one degree lower: x squared plus x minus two.',draw:[{op:'circle',x:635,y:352,rx:30,ry:28,c:'red'},{op:'text',x:140,y:470,s:'= x² + x − 2     remainder 0',size:42,c:'green',bold:true},{op:'highlight',x:136,y:432,w:520,h:52}]},
+{t:'check',q:'Does that multiply-then-add rhythm make sense?'}];
+
+/* ---------- canvas plumbing ---------- */
+const board=$('#board'),penEl=$('#pen'),rotEl=penEl.querySelector('.rot'),erEl=$('#eraser');
+const cv={ghost:$('#ghost'),ink:$('#ink'),live:$('#live'),mine:$('#mine')},g={};
+for(const k in cv)g[k]=cv[k].getContext('2d');
+let scale=1,dpr=1,ps=1;
+let inkPrims=[],ghostPrims=[],strokes=[],boardOps=[],boards=[],view=null;
+let runId=0,paused=false,mode='welcome',muted=false,rate=1;
+let sample=null,tts=null,dict=null,canSee=false;
+const synth=('speechSynthesis' in window)?window.speechSynthesis:null;
+let hist=[],topic='',level='High school',curFeed=null,prefetch=null,pending=[],practice=null,curTitle='',needWipe=true,retryFn=null,lastArea='';
+const pen={x:0,y:0,r:90,rest:true};
+const mc=document.createElement('canvas').getContext('2d');
+const FONT=(z,b)=>`${b?700:400} ${z}px Kalam, "Segoe Print", "Comic Sans MS", cursive`;
+const tw=(s,z,b)=>{mc.font=FONT(z,b);return mc.measureText(s).width};
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,jit=a=>(rnd()-.5)*2*a;
+function wipeCtx(x){x.save();x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,x.canvas.width,x.canvas.height);x.restore()}
+
+/* ---------- primitives ---------- */
+function mkS(pts,c,w=4.2,ex={}){while(pts.length&&!pts[0])pts.shift();const seg=[];let len=0;
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],d=a&&b?Math.hypot(b[0]-a[0],b[1]-a[1]):0;seg.push(d);len+=d}
+ return Object.assign({k:'s',pts,seg,len:len||1,col:col(c),w,dur:.08+len/(ex.hl?1100:650)},ex)}
+function mkT(x,y,s,z,c,al,b,maxW){s=String(s??'').replace(/\s+/g,' ').trim().slice(0,140);z=clamp(num(z,32),12,96);let w=tw(s,z,b);
+ const lim=Math.min(maxW||W-30,W-30);if(w>lim){z=Math.max(12,z*lim/w);w=tw(s,z,b)}
+ let x0=al==='center'?x-w/2:al==='right'?x-w:x;x0=clamp(x0,12,Math.max(12,W-12-w));
+ return{k:'t',x:x0,y:clamp(y,z*.85,H-6),s,size:z,col:col(c),w,b:!!b,dur:.15+s.length*.055}}
+function wob(x1,y1,x2,y2,a=1.5){const L=Math.hypot(x2-x1,y2-y1)||1,n=Math.max(2,Math.ceil(L/36)),nx=-(y2-y1)/L,ny=(x2-x1)/L,o1=jit(a),o2=jit(a),p=[];
+ for(let i=0;i<=n;i++){const t=i/n,o=Math.sin(t*Math.PI)*o1+Math.sin(t*Math.PI*2)*o2*.5;p.push([x1+(x2-x1)*t+nx*o,y1+(y2-y1)*t+ny*o])}return p}
+function ell(x,y,rx,ry,sw=Math.PI*2+.35,a0=-2.3+jit(.3),N=52){const p=[];for(let i=0;i<=N;i++){const a=a0+sw*i/N,k=1+jit(.015)+.05*i/N;p.push([x+Math.cos(a)*rx*k,y+Math.sin(a)*ry*k])}return p}
+function chaikin(p){for(let k=0;k<2;k++){const o=[p[0]];for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(p[p.length-1]);p=o}return p}
+function head(x,y,an,c,l=18){return mkS([[x-l*Math.cos(an-.5),y-l*Math.sin(an-.5)],[x,y],[x-l*Math.cos(an+.5),y-l*Math.sin(an+.5)]],c)}
+function compile(op){const P=[];if(!op||typeof op!=='object')return P;const t=op.op,c=op.c||op.color;
+ const X=v=>clamp(num(v,0),0,W),Y=v=>clamp(num(v,0),0,H);
+ try{
+ if(t==='text'){const s=op.s??op.text;if(s!=null&&String(s).trim())P.push(mkT(X(op.x),Y(op.y),s,op.size,c,op.align,op.bold))}
+ else if(t==='line'||t==='arrow'){const x1=X(op.x1),y1=Y(op.y1),x2=X(op.x2),y2=Y(op.y2),b=clamp(num(op.bend,0),-220,220);let p;
+  if(b&&t==='arrow'){const L=Math.hypot(x2-x1,y2-y1)||1,qx=(x1+x2)/2-(y2-y1)/L*b,qy=(y1+y2)/2+(x2-x1)/L*b;p=[];for(let i=0;i<=24;i++){const u=i/24;p.push([(1-u)**2*x1+2*(1-u)*u*qx+u*u*x2,(1-u)**2*y1+2*(1-u)*u*qy+u*u*y2])}}
+  else p=wob(x1,y1,x2,y2);
+  P.push(mkS(p,c,op.w?clamp(num(op.w,4),2,12):4.2));
+  if(t==='arrow'){const q=p[Math.max(0,p.length-3)];P.push(head(x2,y2,Math.atan2(y2-q[1],x2-q[0]),c))}}
+ else if(t==='rect'){const x=X(op.x),y=Y(op.y),w=clamp(num(op.w,100),4,W-x),h=clamp(num(op.h,60),4,H-y);
+  P.push(mkS([...wob(x,y,x+w,y),...wob(x+w,y,x+w,y+h).slice(1),...wob(x+w,y+h,x,y+h).slice(1),...wob(x,y+h,x+jit(2),y-2).slice(1)],c,4,op.dash?{dash:[14,11]}:{}))}
+ else if(t==='circle'){const rx=clamp(num(op.rx??op.r,40),4,500),ry=clamp(num(op.ry??op.rx??op.r,rx),4,400);P.push(mkS(ell(X(op.x),Y(op.y),rx,ry),c,4))}
+ else if(t==='underline'){const y=Y(op.y);P.push(mkS(wob(X(op.x1),y,X(op.x2),y+jit(2),2.4),c,4.4))}
+ else if(t==='highlight'){const x=X(op.x),y=Y(op.y),w=clamp(num(op.w,100),4,W),h=clamp(num(op.h,30),6,200);P.push(mkS([[x,y+h/2],[x+w,y+h/2+jit(2)]],'yellow',h,{a:.45,cap:'butt',hl:1}))}
+ else if(t==='dot')P.push(mkS(ell(X(op.x),Y(op.y),2.5,2.5,Math.PI*2,0,10),c,7));
+ else if(t==='path'){const p=(Array.isArray(op.pts)?op.pts:[]).slice(0,120).filter(q=>Array.isArray(q)&&q.length>1).map(q=>[X(q[0]),Y(q[1])]);if(op.close&&p.length>2)p.push(p[0]);if(p.length>1)P.push(mkS(p.length>3?chaikin(p):p,c,op.w?clamp(num(op.w,4),2,12):4.2))}
+ else if(t==='table')table(op,c,P,X,Y);
+ else if(t==='timeline')timeline(op,c,P,X,Y);
+ else if(t==='graph')graph(op,c,P,X,Y);
+ }catch(e){}
+ return P}
+function table(op,c,P,X,Y){const x=X(op.x),y=Y(op.y),rows=(Array.isArray(op.rows)?op.rows:[]).slice(0,12).map(r=>Array.isArray(r)?r.slice(0,12):[r]),R=rows.length;if(!R)return;
+ const Cn=Math.max(1,...rows.map(r=>r.length)),cw=clamp(num(op.cw,100),20,(W-x)/Cn),ch=clamp(num(op.ch,56),18,(H-y)/R),gr=op.grid||'all',z=clamp(num(op.size,ch*.58),12,52),tot=cw*Cn;
+ if(gr==='all'){P.push(mkS([...wob(x,y,x+tot,y),...wob(x+tot,y,x+tot,y+ch*R).slice(1),...wob(x+tot,y+ch*R,x,y+ch*R).slice(1),...wob(x,y+ch*R,x,y).slice(1)],c,3.6));
+  const inn=[];for(let i=1;i<R;i++)inn.push(...wob(x,y+ch*i,x+tot,y+ch*i,1),null);for(let j=1;j<Cn;j++)inn.push(...wob(x+cw*j,y,x+cw*j,y+ch*R,1),null);if(inn.length)P.push(mkS(inn,c,3))}
+ else if(gr==='synthetic'){P.push(mkS([...wob(x+cw*.12,y+ch,x+cw,y+ch),null,...wob(x+cw,y+4,x+cw,y+ch*Math.max(1,R-1))],c,4));if(R>1)P.push(mkS(wob(x+cw*.85,y+ch*(R-1),x+tot,y+ch*(R-1)),c,4))}
+ for(let i=0;i<R;i++)for(let j=0;j<rows[i].length;j++){let v=rows[i][j],cc=c;if(v&&typeof v==='object'){cc=v.c||c;v=v.s}if(v==null||String(v).trim()==='')continue;P.push(mkT(x+j*cw+cw/2,y+i*ch+ch/2+z*.36,v,z,cc,'center',false,cw*.96))}}
+function timeline(op,c,P,X,Y){const x1=X(op.x1??40),x2=X(op.x2??960),y=Y(op.y??320),it=(Array.isArray(op.items)?op.items:[]).slice(0,10),m=it.length;
+ P.push(mkS(wob(x1,y,x2,y,1.2),c,4.4));P.push(head(x2,y,0,c));if(!m)return;const sp=(x2-x1)/m;
+ it.forEach((e,i)=>{if(typeof e!=='object'||!e)e={l:e};const xi=x1+sp*(i+.5),up=i%2===0;P.push(mkS(wob(xi,y-11,xi,y+11,.6),c,4));
+  if(e.d!=null&&String(e.d).trim())P.push(mkT(xi,up?y-22:y+44,e.d,24,e.c||'blue','center',true,sp*1.8));
+  if(e.l!=null&&String(e.l).trim())P.push(mkT(xi,up?y-54:y+76,e.l,21,c,'center',false,sp*1.85))})}
+function graph(op,c,P,X,Y){const x=X(op.x??100),y=Y(op.y??100),w=clamp(num(op.w,360),60,W-x),h=clamp(num(op.h,260),60,H-y);
+ let [a,b]=Array.isArray(op.xr)?op.xr.map(Number):[-5,5],[lo,hi]=Array.isArray(op.yr)?op.yr.map(Number):[-5,5];if(!(b>a)){a=-5;b=5}if(!(hi>lo)){lo=-5;hi=5}
+ const fx=v=>x+(v-a)/(b-a)*w,fy=v=>y+h-(v-lo)/(hi-lo)*h,ax=clamp(fx(0),x,x+w),ay=clamp(fy(0),y,y+h);
+ P.push(mkS(wob(x,ay,x+w,ay,1),'black',3.4),head(x+w,ay,0,'black',13),mkS(wob(ax,y+h,ax,y,1),'black',3.4),head(ax,y,-Math.PI/2,'black',13));
+ const tk=[];if(b-a<=24)for(let v=Math.ceil(a);v<=b;v++)if(v)tk.push([fx(v),ay-5],[fx(v),ay+5],null);if(hi-lo<=24)for(let v=Math.ceil(lo);v<=hi;v++)if(v)tk.push([ax-5,fy(v)],[ax+5,fy(v)],null);if(tk.length)P.push(mkS(tk,'black',2.4));
+ if(op.xl)P.push(mkT(x+w-4,Math.min(H-8,ay+30),op.xl,20,'gray','right'));if(op.yl)P.push(mkT(ax+12,y+18,op.yl,20,'gray','left'));
+ (Array.isArray(op.curves)?op.curves:[]).slice(0,4).forEach(cu=>{const p=[];let prev=false;(Array.isArray(cu&&cu.pts)?cu.pts:[]).slice(0,200).forEach(q=>{if(!Array.isArray(q))return;const qx=+q[0],qy=+q[1];if(!isFinite(qx)||!isFinite(qy))return;const inn=qy>=lo&&qy<=hi&&qx>=a&&qx<=b;if(inn)p.push([fx(qx),fy(qy)]);else if(prev)p.push(null);prev=inn});if(p.filter(Boolean).length>1)P.push(mkS(p,cu.c||'blue',4.6))})}
+function bbox(P){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of P){if(p.k==='t'){a=Math.min(a,p.x);c=Math.max(c,p.x+p.w);b=Math.min(b,p.y-p.size*.85);d=Math.max(d,p.y+p.size*.3)}else for(const q of p.pts)if(q){const r=p.hl?p.w/2:p.w;a=Math.min(a,q[0]-r);c=Math.max(c,q[0]+r);b=Math.min(b,q[1]-r);d=Math.max(d,q[1]+r)}}return a<1e9?[a,b,c,d]:null}
+function drawPrim(x,p,t=1){
+ if(p.k==='t'){x.save();x.font=FONT(p.size,p.b);x.fillStyle=p.col;x.globalAlpha=.95;if(t<1){x.beginPath();x.rect(p.x-6,p.y-p.size*1.3,p.w*t+6,p.size*1.9);x.clip()}x.fillText(p.s,p.x,p.y);x.restore();return[p.x+p.w*t,p.y-p.size*.28]}
+ const L=p.len*t;let acc=0,tip=p.pts[0];if(!tip)return[0,0];x.save();x.strokeStyle=p.col;x.lineWidth=p.w;x.lineCap=p.cap||'round';x.lineJoin='round';x.globalAlpha=p.a||.95;if(p.hl)x.globalCompositeOperation='multiply';if(p.dash)x.setLineDash(p.dash);
+ x.beginPath();x.moveTo(tip[0],tip[1]);
+ for(let i=1;i<p.pts.length;i++){const q=p.pts[i],s=p.seg[i-1],pr=p.pts[i-1];if(!q)continue;if(!pr){x.moveTo(q[0],q[1]);tip=q;continue}
+  if(acc+s>=L){const u=s?(L-acc)/s:1;tip=[pr[0]+(q[0]-pr[0])*u,pr[1]+(q[1]-pr[1])*u];x.lineTo(tip[0],tip[1]);break}x.lineTo(q[0],q[1]);acc+=s;tip=q}
+ x.stroke();x.restore();return tip}
+const startPt=p=>p.k==='t'?[p.x,p.y-p.size*.28]:p.pts[0];
+function drawStrokes(x=g.mine,list=strokes,clr=true){if(clr)wipeCtx(x);for(const s of list){const p=s.pts;if(!p.length)continue;x.save();x.strokeStyle=s.c;x.lineWidth=s.w;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(p[0][0],p[0][1]);if(p.length===1)x.lineTo(p[0][0]+.1,p[0][1]);for(let i=1;i<p.length-1;i++)x.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);if(p.length>1)x.lineTo(p[p.length-1][0],p[p.length-1][1]);x.stroke();x.restore()}}
+function fit(){const r=board.getBoundingClientRect();if(!r.width)return;dpr=Math.min(window.devicePixelRatio||1,2.5);scale=r.width/W;ps=clamp(scale*1.05,.5,1.1);
+ for(const k in cv){cv[k].width=Math.round(r.width*dpr);cv[k].height=Math.round(r.height*dpr);g[k].setTransform(dpr*scale,0,0,dpr*scale,0,0)}
+ redraw();if(pen.rest){const p=restPos();penAt(p.x,p.y,90);penEl.classList.toggle('away',!p.ok)}else penAt(pen.x,pen.y,pen.r)}
+function redraw(){const src=view!==null?boards[view]:{prims:inkPrims,strokes};wipeCtx(g.ink);src.prims.forEach(p=>drawPrim(g.ink,p));wipeCtx(g.ghost);if(view===null)ghostPrims.forEach(p=>drawPrim(g.ghost,p));drawStrokes(g.mine,src.strokes)}
+new ResizeObserver(()=>fit()).observe(board);
+
+/* ---------- the marker ---------- */
+function penAt(x,y,r,dy=0){pen.x=x;pen.y=y;pen.r=r;penEl.style.transform=`translate3d(${x*scale}px,${(y+dy)*scale}px,0)`;rotEl.style.transform=`rotate(${r}deg) scale(${ps})`}
+function frames(dur,fn,id){return new Promise(res=>{let el=0,last=performance.now();const tick=now=>{if(id!==runId){fn(1);return res()}el+=paused?0:Math.min(.1,(now-last)/1000);last=now;const t=dur>0?Math.min(1,el/dur):1;fn(t);if(t>=1)return res();requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
+async function moveTo(x,y,r,dur,id){pen.rest=false;penEl.classList.remove('away');const sx=pen.x,sy=pen.y,sr=pen.r;penEl.classList.add('lift');await frames(dur,t=>{const e=ez(t);penAt(sx+(x-sx)*e,sy+(y-sy)*e,sr+(r-sr)*e)},id);penEl.classList.remove('lift')}
+function restPos(){const b=board.getBoundingClientRect(),s=$('#rest').getBoundingClientRect();return{x:(s.left-b.left+10)/scale,y:(s.top+s.height/2-b.top)/scale,ok:s.width>=132*ps*.95}}
+async function restPen(id){const p=restPos();await moveTo(p.x,p.y,90,.55,id);pen.rest=true;penEl.classList.toggle('away',!p.ok)}
+function commit(P){P.forEach(p=>{if(view===null)drawPrim(g.ink,p);inkPrims.push(p)})}
+async function animate(P,sp,id){for(let i=0;i<P.length;i++){const p=P[i];if(id!==runId){commit(P.slice(i));return}
+ penEl.style.setProperty('--cap',p.hl?COL.yellow:p.col);const s=startPt(p),d=Math.hypot(s[0]-pen.x,s[1]-pen.y);
+ if(d>3||Math.abs(pen.r-WR)>1)await moveTo(s[0],s[1],WR,Math.min(.7,.07+d/1900)/Math.sqrt(sp),id);
+ await frames(p.dur/sp,t=>{wipeCtx(g.live);const tip=drawPrim(g.live,p,t);penAt(tip[0],tip[1],WR,p.k==='t'&&t<1?Math.sin(performance.now()/38)*p.size*.14:0)},id);
+ wipeCtx(g.live);commit([p])}}
+async function wipe(id){saveBoard();ghostPrims=inkPrims;wipeCtx(g.ghost);ghostPrims.forEach(p=>drawPrim(g.ghost,p));erEl.hidden=false;penEl.classList.add('away');
+ await frames(.95,t=>{const x=t*(W+140)-70,y=H*.5+Math.sin(t*Math.PI*7)*H*.36;erEl.style.transform=`translate3d(${x*scale}px,${y*scale}px,0) translate(-50%,-50%) rotate(${Math.sin(t*Math.PI*7)*8}deg) scale(${ps})`;g.ink.clearRect(0,0,Math.max(0,x-30),H);g.mine.clearRect(0,0,Math.max(0,x-30),H)},id);
+ erEl.hidden=true;inkPrims=[];strokes=[];boardOps=[];lastArea='';wipeCtx(g.ink);wipeCtx(g.mine);updTray()}
+function saveBoard(){if(curTitle&&(inkPrims.length||strokes.length)){boards.push({title:curTitle,prims:inkPrims,strokes:strokes.slice()});renderChips()}}
+
+/* ---------- voice ---------- */
+const estSec=s=>String(s).split(/\s+/).filter(Boolean).length/2.6/rate;
+const eqOn=v=>$('#eq').classList.toggle('on',v);
+async function speak(text,id){text=String(text||'').slice(0,1900);if(!text)return;
+ try{if(!muted&&tts)await tts.speak(text,{voice:$('#voice').value,rate});
+  else if(!muted&&synth){await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.rate=rate;u.voice=synth.getVoices().find(v=>v.name===$('#voice').value)||null;u.onend=u.onerror=r;synth.cancel();synth.speak(u);eqOn(true);setTimeout(r,(estSec(text)*2+6)*1000)});eqOn(false)}
+  else await frames(estSec(text)*.9,()=>{},id)}
+ catch(e){if(e&&e.code==='not_granted'){tts=null;$('#voice').hidden=true}else if(id===runId&&e&&e.code==='rate_limited')await frames(estSec(text)*.8,()=>{},id)}}
+function hush(){safe(()=>tts&&tts.stop());safe(()=>synth&&synth.cancel());wipeCtx(g.live);eqOn(false)}
+function setPaused(v){paused=v;if(tts)safe(()=>v?tts.pause():tts.resume());if(synth)safe(()=>v?synth.pause():synth.resume());$('#pauseBtn').setAttribute('aria-label',v?'Resume':'Pause');$('#pauseBtn').classList.toggle('on',v);$('#pauseIco').innerHTML=v?ICO.play:ICO.pause}
+const say=t=>{$('#capT').textContent=t};
+const thinking=v=>{penEl.classList.toggle('think',v);$('#thk').hidden=!v};
+
+/* ---------- lesson stream ---------- */
+class Feed{constructor(){this.q=[];this.objs=[];this.w=null;this.done=false;this.text='';this.raw='';this.ctrl=new AbortController();this.doneP=new Promise(r=>this._r=r)}
+ push(o){this.objs.push(o);if(this.w){const w=this.w;this.w=null;w(o)}else this.q.push(o)}
+ end(){this.done=true;if(this.w){const w=this.w;this.w=null;w(null)}this._r()}
+ next(){if(this.q.length)return Promise.resolve(this.q.shift());if(this.done)return Promise.resolve(null);return new Promise(r=>this.w=r)}}
+function scanner(on){const st={pos:0,depth:0,start:0,str:false,esc:false};return text=>{if(!text.includes('{'))return;if(text.length<st.pos)Object.assign(st,{pos:0,depth:0,str:false,esc:false});
+ for(let i=st.pos;i<text.length;i++){const ch=text[i];if(st.str){if(st.esc)st.esc=false;else if(ch==='\\')st.esc=true;else if(ch==='"')st.str=false;continue}
+  if(ch==='"'){if(st.depth)st.str=true;continue}if(ch==='{'){if(!st.depth)st.start=i;st.depth++}else if(ch==='}'&&st.depth){if(!--st.depth){try{on(JSON.parse(text.slice(st.start,i+1)))}catch(e){}}}}st.pos=text.length}}
+function gen(messages){const f=new Feed(),sc=scanner(o=>{if(o&&typeof o.t==='string')f.push(o)});
+ sample(messages,{signal:f.ctrl.signal,cache:false,modelTier:'default',onText:({text})=>{f.text=text;sc(text)}})
+ .then(r=>{f.raw=(r&&r.text)||f.text;f.text=f.raw;sc(f.raw);if(!f.objs.length)f.err={code:'empty'};f.end()})
+ .catch(e=>{f.err=e||{code:'error'};f.end()});return f}
+function arrFeed(arr){const f=new Feed();arr.forEach(o=>f.push(JSON.parse(JSON.stringify(o))));f.raw=arr.map(o=>JSON.stringify(o)).join('\n');f.end();return f}
+const trim=h=>h.length<=9?h.slice():[h[0],...h.slice(-8)];
+function describe(extra=[]){const it=boardOps.concat(extra.map(op=>({op,bb:bbox(compile(op))})));let maxY=0;const L=[],r=Math.round;
+ it.forEach(({op,bb})=>{if(!bb)return;maxY=Math.max(maxY,bb[3]);L.push(`${op.op==='text'?`text "${String(op.s??op.text??'').slice(0,36)}"`:op.op} x${r(bb[0])}–${r(bb[2])} y${r(bb[1])}–${r(bb[3])}`)});
+ if(strokes.length){const bb=bbox(strokes.map(s=>({k:'s',pts:s.pts,w:s.w})));if(bb){maxY=Math.max(maxY,bb[3]);L.push(`learner's handwriting x${r(bb[0])}–${r(bb[2])} y${r(bb[1])}–${r(bb[3])}`)}}
+ return L.length?L.slice(-34).join('; ')+`. Content reaches down to y${r(maxY)}.`:'empty, the whole 1000 by 620 board is free.'}
+function userMsg(note,extra=[]){const parts=[];if(pending.length){parts.push(pending.join('\n'));pending=[]}
+ parts.push(note,`Board right now (don't overlap it; use clear:true for a fresh board): ${describe(extra)}`,'Reply with the next scene, JSON Lines only.');return{role:'user',content:parts.join('\n\n')}}
+function feedDone(f,id){if(f.aborted||f.err||f.inHist||!sample)return;hist.push({role:'assistant',content:f.raw});f.inHist=true;
+ const last=f.objs[f.objs.length-1];
+ if(id===runId&&last&&last.t==='check'&&!pending.length){const extra=f.objs.filter(o=>o.t==='step'&&!o._played).flatMap(o=>Array.isArray(o.draw)?o.draw:[]);const m=userMsg(`Learner: "${ACT.got[0]}." ${ACT.got[1]}`,extra);prefetch={m,f:gen([...trim(hist),m])}}}
+async function run(feed){const id=++runId;curFeed=feed;setMode('busy');thinking(true);feed.doneP.then(()=>feedDone(feed,id));let close=null;
+ for(;;){const o=await feed.next();if(id!==runId)return;if(!o)break;
+  if(o.t==='scene'){if((o.clear||needWipe)&&(inkPrims.length||strokes.length)){thinking(false);await wipe(id);if(id!==runId)return;thinking(true)}needWipe=false;curTitle=String(o.title||'Lesson').slice(0,48);renderChips()}
+  else if(o.t==='step'){thinking(false);o._played=1;await playStep(o,id);if(id!==runId)return;if(!feed.q.length&&!feed.done)thinking(true)}
+  else if(o.t==='check'||o.t==='practice'||o.t==='end')close=o}
+ thinking(false);if(feed.err&&!close)return fail(feed.err,()=>run(gen(trim(hist))));await closeScene(close,id)}
+async function playStep(o,id){const P=[];(Array.isArray(o.draw)?o.draw:[]).slice(0,48).forEach(op=>{const p=compile(op);if(p.length){P.push(...p);boardOps.push({op,bb:bbox(p)})}});
+ const s=String(o.say||'');if(s)say(s);const nat=P.reduce((a,p)=>a+p.dur+.12,0),est=estSec(s),sp=est?clamp(nat/(est*.88),.8,4):1.4;
+ await Promise.all([speak(s,id),animate(P,sp,id)])}
+async function closeScene(o,id){await restPen(id);if(id!==runId)return;if(!o)o={t:'check',q:'Does that make sense so far?'};
+ if(o.t==='practice'){practice={task:String(o.task||o.q||''),answer:String(o.answer||''),q:String(o.q||o.task||'Your turn!')};const a=Array.isArray(o.area)?o.area.map(Number):null;
+  if(a&&a.length===4&&a.every(isFinite)&&a.join()!==lastArea){lastArea=a.join();const P=[...compile({op:'rect',x:a[0],y:a[1],w:a[2],h:a[3],c:'gray',dash:true}),...compile({op:'text',x:a[0]+10,y:a[1]+26,s:'your turn',size:20,c:'gray'})];boardOps.push({op:{op:'practice answer box'},bb:bbox(P)});await animate(P,2.2,id);await restPen(id);if(id!==runId)return}
+  setMode('practice');say(practice.q);await speak(practice.q,id)}
+ else if(o.t==='end'){setMode('end');const s=String(o.say||'That’s the whole topic. Nice work!');say(s);await speak(s,id)}
+ else{const s=String(o.q||'Does that make sense?');setMode('check',{q:s});say(s);await speak(s,id)}}
+function fail(e,fn){const c=e&&e.code;retryFn=()=>{retryFn=null;fn()};
+ const msg=c==='auth'?'Your API key was rejected. Open Settings and check it.':c==='nokey'?'Add your Claude API key in Settings to start live lessons.':c==='rate_limited'?'I’m getting a lot of requests. Give it a few seconds, then try again.':c==='not_granted'?'Marker needs your permission to ask Claude. Tap Try again to allow it.':'I lost my train of thought and couldn’t reach Claude. Try again?';
+ thinking(false);setMode('error',{msg});say(msg);restPen(runId)}
+function killPrefetch(){if(prefetch){prefetch.f.aborted=true;safe(()=>prefetch.f.ctrl.abort());prefetch=null}}
+function killFeed(){if(curFeed&&!curFeed.done){curFeed.aborted=true;safe(()=>curFeed.ctrl.abort())}}
+function demoNote(){retryFn=()=>openSettings();const m='That was the built-in sample. Add your Claude API key in Settings for live lessons on any topic, with drawing checks.';setMode('error',{msg:m});say(m)}
+function start(t){topic=String(t.demo?'sample':t).trim().slice(0,200);if(!topic)return;runId++;hush();killPrefetch();killFeed();if(view!==null)viewBoard(null);setPaused(false);
+ boards=[];pending=[];practice=null;curTitle='';needWipe=true;$('#topic').textContent=topic;renderChips();
+ if(!sample){if(!t.demo){pendingTopic=topic;return openSettings()}$('#topic').textContent='Sample: synthetic division';return run(arrFeed(DEMO))}
+ hist=[{role:'user',content:`${SYS.replace('{LEVEL}',level)}\n\nThe learner wants to learn: "${topic}"\nLevel: ${level}\nThe board is empty.\nStart with a quick hook and the big picture, then teach the first idea. JSON Lines only.`}];
+ run(gen(hist.slice()))}
+function next(note){const m=userMsg(note);hist.push(m);run(gen(trim(hist)))}
+function respond(text,kind='free'){text=String(text||'').trim();if(!text)return;
+ if(mode==='welcome')return start(text);
+ if(!sample)return demoNote();
+ if(mode==='grading'){say('One second, I’m still looking at your work.');return}
+ if(mode==='practice'&&kind==='free')return grade(text);
+ if(view!==null)viewBoard(null);
+ const note=kind==='free'?`Learner: "${text}"`:`Learner: "${text}." ${ACT[kind][1]}`;
+ if(mode==='busy'){const f=curFeed;runId++;hush();killPrefetch();
+  if(f&&!f.inHist){f.aborted=true;safe(()=>f.ctrl.abort());hist.push({role:'assistant',content:(f.text&&f.text.includes('{')?f.text:'{"t":"scene","title":"..."}')+'\n(interrupted by the learner)'})}
+  setPaused(false);return next(`The learner interrupted you mid-scene. ${note}\nRespond to that directly on the board first (add to the board or clear it), then carry on with the lesson.`)}
+ if(kind==='got'&&prefetch&&!prefetch.f.err&&!pending.length){const p=prefetch;prefetch=null;hist.push(p.m);return run(p.f)}
+ killPrefetch();next(note)}
+function act(k){if(k==='check')return grade();if(k==='newtopic')return newTopic();if(k==='retry')return retryFn&&retryFn();respond(ACT[k][0],k)}
+
+/* ---------- checking the learner's work ---------- */
+function snaps(){const mk=ink=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);if(ink)inkPrims.forEach(p=>drawPrim(x,p));drawStrokes(x,strokes,false);return new Promise(r=>c.toBlob(r,'image/png'))};return Promise.all([mk(1),mk(0)])}
+async function grade(text=''){if(!sample)return demoNote();if(!strokes.length&&!text){say('Draw your answer on the board first. Pick a marker from the tray below it.');return}
+ const id=++runId;hush();killPrefetch();if(view!==null)viewBoard(null);setPaused(false);setMode('grading');thinking(true);say('Let me look at your work…');
+ const ctx=practice?`Practice task: ${practice.task}\nCorrect answer (the tutor's own key): ${practice.answer}`:`There is no formal task: the learner asked you to check what they drew. Lesson topic: "${topic}". Current board: "${curTitle}". Judge it against what is being taught.`;
+ const useImg=canSee&&strokes.length;
+ const prompt=`${GRADE}\n\n${ctx}${text?`\nThe learner also wrote or said: "${text}"`:''}\nWhat the tutor has on the board: ${describe()}${useImg?'':'\nNo images are attached: grade from their words only, and return no marks.'}`;
+ let res=null;
+ try{const op={modelTier:'default',cache:false};if(useImg)op.images=await snaps();
+  op.max=1500;const r=await sample(prompt,op);scanner(o=>{if(!res)res=o})((r&&r.text)||'')}
+ catch(e){if(id!==runId)return;return fail(e,()=>grade(text))}
+ if(id!==runId)return;thinking(false);
+ if(!res||typeof res!=='object')res={verdict:'unclear',say:'I couldn’t quite read that. Could you write it a little bigger and try again?',marks:[],next:'retry'};
+ setMode('busy');await playStep({say:res.say,draw:Array.isArray(res.marks)?res.marks:[]},id);if(id!==runId)return;await restPen(id);if(id!==runId)return;
+ pending.push(`[The learner just tried ${practice?`the practice problem "${practice.task}"`:'a drawing check'}. Verdict: ${res.verdict}. You told them: "${String(res.say||'').slice(0,300)}"]`);
+ if(res.verdict!=='correct'&&practice)setMode('practice',{retry:1});else{practice=null;setMode('after',{ok:res.verdict==='correct'})}}
+
+/* ---------- dock ---------- */
+function setMode(m,o={}){mode=m;$('#welcomeCard').hidden=m!=='welcome';$('#pauseBtn').hidden=m!=='busy';let q='',bs=[];
+ if(m==='check'){q=o.q;bs=['got','other','example','slower']}
+ else if(m==='practice'){q=(o.retry?'Try again: ':'Your turn: ')+practice.task;bs=['check','hint','show']}
+ else if(m==='after'){q=o.ok?'Nice work!':'Let’s keep going.';bs=['next','another']}
+ else if(m==='end'){q='Lesson complete.';bs=['quiz','deeper','newtopic']}
+ else if(m==='error'){q=o.msg;bs=['retry']}
+ $('#card').hidden=!q;$('#cardQ').textContent=q||'';const B=$('#cardB');B.innerHTML='';
+ bs.forEach((k,i)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(i===0?' pri':'');b.textContent=k==='check'&&o.retry?'Check again':(LBL[k]||ACT[k][0]);b.onclick=()=>act(k);B.append(b)});
+ $('#inp').placeholder=PH[m]||'Ask anything…';updTray()}
+function renderChips(){const el=$('#chips');el.innerHTML='';const add=(i,t,on)=>{const b=document.createElement('button');b.type='button';b.className='chip'+(on?' on':'');b.textContent=`${(i===null?boards.length:i)+1}. ${t}`;b.onclick=()=>viewBoard(i);el.append(b)};
+ boards.forEach((b,i)=>add(i,b.title,view===i));if(curTitle&&mode!=='welcome')add(null,curTitle,view===null);el.hidden=!el.children.length}
+let wasPaused=false;
+function viewBoard(i){if(i===null){if(view===null)return;view=null;board.classList.remove('viewing');$('#vbar').hidden=true;redraw();if(!wasPaused)setPaused(false)}
+ else{if(view===null){wasPaused=paused;setPaused(true)}view=i;board.classList.add('viewing');$('#viewT').textContent=`Board ${i+1}: ${boards[i].title}`;$('#vbar').hidden=false;redraw()}renderChips()}
+async function welcome(){const id=runId;say('Type a topic or tap the mic and say it. I’ll teach it out loud on this board and keep checking that it clicks.');needWipe=true;
+ const P=[...compile({op:'text',x:500,y:250,s:'What do you want to learn?',size:60,c:'blue',align:'center',bold:true}),...compile({op:'path',pts:[[250,285],[420,279],[580,285],[750,277]],c:'red'}),...compile({op:'text',x:500,y:362,s:'math · history · science · anything',size:30,c:'gray',align:'center'})];
+ await animate(P,1.25,id);if(id===runId)restPen(id)}
+function newTopic(){runId++;hush();killPrefetch();killFeed();if(view!==null)viewBoard(null);setPaused(false);thinking(false);
+ hist=[];boards=[];pending=[];practice=null;curTitle='';inkPrims=[];strokes=[];boardOps=[];ghostPrims=[];lastArea='';redraw();$('#topic').textContent='Your AI whiteboard tutor';setMode('welcome');renderChips();welcome()}
+
+/* ---------- learner drawing ---------- */
+const TOOLS=['black','blue','red','green'];let tool='black',drawing=null;
+function cursorFor(h){const s=`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M6 16 L18 4 L21 7 L9 19Z' fill='${h}'/><circle cx='4.5' cy='20' r='3' fill='${h}'/></svg>`;return`url("data:image/svg+xml,${encodeURIComponent(s)}") 4 20, crosshair`}
+function setTool(c){tool=c;document.querySelectorAll('.mk').forEach(b=>{b.classList.toggle('on',b.dataset.t===c);b.setAttribute('aria-pressed',b.dataset.t===c)});cv.mine.style.cursor=c==='eraser'?'cell':cursorFor(COL[c])}
+TOOLS.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='mk';b.dataset.t=c;b.style.setProperty('--cap',COL[c]);b.setAttribute('aria-label',c+' marker');b.innerHTML=MK_H;b.onclick=()=>setTool(c);$('#tools').append(b)});
+{const e=document.createElement('button');e.type='button';e.className='mk er';e.dataset.t='eraser';e.setAttribute('aria-label','Eraser');e.innerHTML='<span></span>';e.onclick=()=>setTool('eraser');$('#tools').append(e)}
+function updTray(){$('#undoBtn').disabled=!strokes.length;$('#clrBtn').disabled=!strokes.length;$('#chkBtn').disabled=!strokes.length||mode==='grading'||mode==='welcome'}
+const vpt=e=>{const r=cv.mine.getBoundingClientRect();return[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale]};
+function erase(p){strokes=strokes.filter(s=>!s.pts.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<14))}
+cv.mine.addEventListener('pointerdown',e=>{if(view!==null)return;e.preventDefault();safe(()=>cv.mine.setPointerCapture(e.pointerId));const p=vpt(e);if(tool==='eraser'){drawing={er:1};erase(p)}else{drawing={c:COL[tool],w:4.6,pts:[p]};strokes.push(drawing)}drawStrokes()});
+cv.mine.addEventListener('pointermove',e=>{if(!drawing)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const x of(ev.length?ev:[e])){const p=vpt(x);if(drawing.er)erase(p);else{const l=drawing.pts[drawing.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>1.2)drawing.pts.push(p)}}drawStrokes()});
+const endDraw=()=>{if(drawing){drawing=null;updTray()}};cv.mine.addEventListener('pointerup',endDraw);cv.mine.addEventListener('pointercancel',endDraw);
+$('#undoBtn').onclick=()=>{strokes.pop();drawStrokes();updTray()};
+$('#clrBtn').onclick=()=>{strokes=[];drawStrokes();updTray()};
+$('#chkBtn').onclick=()=>grade();
+
+/* ---------- controls ---------- */
+let listening=false,base='',byMic=false,pausedByMic=false;
+const micUI=()=>{$('#mic').classList.toggle('on',listening);$('#mic').setAttribute('aria-pressed',listening)};
+function submit(){const v=$('#inp').value;$('#inp').value='';base='';respond(v,'free')}
+$('#ask').addEventListener('submit',e=>{e.preventDefault();submit()});
+$('#mic').onclick=()=>{if(!dict)return;if(listening){safe(()=>dict.stop());return}
+ const r=dict.start();if(r&&r.catch)r.catch(e=>{listening=false;byMic=false;micUI();if(e&&e.code==='not_granted')$('#mic').hidden=true;if(pausedByMic){pausedByMic=false;setPaused(false)}});
+ byMic=true;base=$('#inp').value.trim()?$('#inp').value.trim()+' ':'';if(mode==='busy'&&!paused){setPaused(true);pausedByMic=true}else safe(()=>tts&&tts.stop())};
+$('#pauseBtn').onclick=()=>setPaused(!paused);
+$('#muteBtn').onclick=()=>{muted=!muted;$('#muteIco').innerHTML=muted?ICO.off:ICO.on;$('#muteBtn').classList.toggle('on',muted);$('#muteBtn').setAttribute('aria-label',muted?'Unmute voice':'Mute voice');if(muted){safe(()=>tts&&tts.stop());safe(()=>synth&&synth.cancel())}};
+$('#rate').onchange=e=>{rate=+e.target.value||1};
+$('#newBtn').onclick=newTopic;$('#backBtn').onclick=()=>viewBoard(null);
+document.addEventListener('keydown',e=>{if(e.code!=='Space'||/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName))return;if(mode==='busy'){e.preventDefault();setPaused(!paused)}});
+SUGG.forEach(s=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=s;b.onclick=()=>start(s);$('#sugg').append(b)});
+['Middle school','High school','College'].forEach(l=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.textContent=l;b.setAttribute('aria-checked',l===level);b.onclick=()=>{level=l;document.querySelectorAll('#lvl button').forEach(x=>x.setAttribute('aria-checked',x===b))};$('#lvl').append(b)});
+
+/* ---------- start ---------- */
+setTool('black');setMode('welcome');fit();
+document.fonts.load('400 40px Kalam').then(()=>document.fonts.load('700 40px Kalam')).catch(()=>{}).then(()=>{fit();welcome()});
+/* ---------- Claude API (your own key) ---------- */
+let apiKey='',model='claude-sonnet-5-5';
+try{apiKey=localStorage.getItem('marker.key')||'';model=localStorage.getItem('marker.model')||model}catch(e){}
+async function b64(blob){const a=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)}
+async function claudeCall(input,opts={}){
+ const msgs=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content}));
+ if(opts.images&&opts.images.length){const last=msgs[msgs.length-1],blocks=[];for(const b of opts.images)blocks.push({type:'image',source:{type:'base64',media_type:'image/png',data:await b64(b)}});blocks.push({type:'text',text:last.content});msgs[msgs.length-1]={role:'user',content:blocks}}
+ const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:opts.max||4096,stream:true,messages:msgs})});
+ if(!res.ok){let m='';try{m=((await res.json()).error||{}).message||''}catch(e){}throw{code:res.status===429||res.status===529?'rate_limited':res.status===401||res.status===403?'auth':'error',message:m}}
+ const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='';
+ for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;
+  while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
+   if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;opts.onText&&opts.onText({text})}
+   else if(ev.type==='error')throw{code:(ev.error||{}).type==='overloaded_error'?'rate_limited':'error',message:(ev.error||{}).message}}}
+ return{text}}
+function openSettings(){$('#keyIn').value=apiKey;$('#modelIn').value=model;safe(()=>$('#settings').showModal())}
+$('#setBtn').onclick=openSettings;
+$('#forgetKey').onclick=()=>{apiKey='';sample=null;$('#keyIn').value='';try{localStorage.removeItem('marker.key')}catch(e){}updFine()};
+$('#settings').addEventListener('close',()=>{const d=$('#settings');if(d.returnValue==='save'){apiKey=$('#keyIn').value.trim();model=$('#modelIn').value;try{localStorage.setItem('marker.key',apiKey);localStorage.setItem('marker.model',model)}catch(e){}sample=apiKey?claudeCall:null;updFine();}
+ d.returnValue='';const t=pendingTopic;pendingTopic='';if(t){if(sample)start(t);else start({demo:1})}});
+function updFine(){$('#fine').textContent=sample?'Lessons are generated live by Claude and can make mistakes. Draw on the board anytime with the markers in the tray.':'Add your Claude API key in Settings (the gear, top right) for live lessons. Without one, a built-in synthetic division sample plays.'}
+
+/* ---------- browser voice + speech recognition ---------- */
+function loadVoices(){const all=synth.getVoices(),vs=all.filter(v=>/^en/i.test(v.lang)),sel=$('#voice'),cur=sel.value;sel.innerHTML='';
+ (vs.length?vs:all).slice(0,40).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^(Microsoft|Google)\s*/,'').slice(0,30);sel.append(o)});
+ const pref=[...sel.options].find(o=>/natural|google us|samantha|aria|jenny|ava/i.test(o.value));
+ if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;else if(pref)sel.value=pref.value;sel.hidden=!sel.options.length}
+function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let rec=null;const h={p:()=>{},f:()=>{},s:()=>{}};
+ return{onPartial:f=>{h.p=f},onFinal:f=>{h.f=f},onState:f=>{h.s=f},
+  start(){rec=new SR();rec.lang=navigator.language||'en-US';rec.interimResults=true;rec.continuous=false;
+   rec.onresult=e=>{let im='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)h.f({text:r[0].transcript.trim()});else im+=r[0].transcript}h.p({text:im})};
+   rec.onstart=()=>h.s({state:'listening'});rec.onend=()=>h.s({state:'idle'});rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')$('#mic').hidden=true};
+   rec.start();return Promise.resolve()},
+  stop(){safe(()=>rec&&rec.stop());return Promise.resolve()}}}
+sample=apiKey?claudeCall:null;canSee=true;dict=makeDict();
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}else{$('#voice').hidden=true;$('#muteBtn').hidden=true}
+if(dict){$('#mic').hidden=false;
+ dict.onPartial(({text})=>{$('#inp').value=base+text});
+ dict.onFinal(({text})=>{base+=text+' ';$('#inp').value=base});
+ dict.onState(({state})=>{listening=state==='listening';micUI();if(state==='idle'){const v=$('#inp').value.trim(),m=byMic;byMic=false;if(m&&v){pausedByMic=false;submit()}else if(pausedByMic){pausedByMic=false;setPaused(false)}}})}
+updFine();
+}
+</script></body></html>
