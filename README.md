@@ -14,15 +14,13 @@ It's one static file (`index.html`) powered by Claude.
 - **Interrupt anytime.** Ask a question mid-lesson and it stops to answer.
 - Board history, pause (Space), mute, speaking speed, voice choice, and a choice of level (middle school, high school or college).
 
-## Setup
+## How the key stays secret
 
-1. Get an API key at [console.anthropic.com](https://console.anthropic.com).
-2. Open the app and click the gear icon (Settings). Paste your key and pick a model (Sonnet 5.5 is the default).
-3. Pick a topic.
+Visitors don't need a key. The app sends lesson requests to a small Cloudflare Worker (`worker/worker.js`), which adds the Anthropic API key from a Cloudflare secret and forwards them to Claude. The key is never in this repository or in the browser.
 
-Your key is saved only in your own browser (`localStorage`) and is sent only to `api.anthropic.com`. It is never in this repository. Anyone else who uses your hosted copy has to enter their own key.
+The Worker only accepts requests from this site, allows the three models below, caps reply length, and limits each visitor to 20 requests a minute. Set a monthly spend limit in the Anthropic Console as a backstop.
 
-> **Note:** The app calls the Anthropic API directly from the browser. That's fine for personal use with your own key, but don't put a shared key in the code. If you ever want to give the app to people without them needing a key, add a small server that keeps the key private and forwards the requests.
+To run your own copy: deploy `worker/worker.js` as a Cloudflare Worker, add your key as a secret named `ANTHROPIC_API_KEY`, put your site's address in `ALLOWED_ORIGINS`, and set `SERVER_URL` in `index.html` to the Worker's URL. If `SERVER_URL` is empty, the app asks each visitor for their own key instead.
 
 ## Running it
 

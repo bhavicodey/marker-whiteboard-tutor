@@ -473,7 +473,7 @@ setTool('black');setMode('welcome');fit();
 document.fonts.load('400 40px Kalam').then(()=>document.fonts.load('700 40px Kalam')).catch(()=>{}).then(()=>{fit();welcome()});
 /* ---------- Claude API ---------- */
 // Lesson server URL (your Cloudflare Worker). When set, visitors need no key of their own.
-const SERVER_URL='';
+const SERVER_URL='https://marker-lessons.bhavishyaavignesh.workers.dev';
 let apiKey='',model='claude-sonnet-5-5';
 try{apiKey=localStorage.getItem('marker.key')||'';model=localStorage.getItem('marker.model')||model}catch(e){}
 async function b64(blob){const a=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)}
