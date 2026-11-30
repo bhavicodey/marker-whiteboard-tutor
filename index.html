@@ -89,7 +89,7 @@ dialog input,dialog select{height:48px;border-radius:12px;border:1px solid var(-
 <linearGradient id="mc" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".4" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient></defs></svg>
 <header class="top">
  <div class="brand"><svg viewBox="0 0 132 28" style="--cap:#ffd23f" id="logo"></svg>Marker</div>
- <div class="topic" id="topic">Your AI whiteboard tutor</div>
+ <div class="topic" id="topic"></div>
  <div class="ctrls">
   <button class="ib" id="pauseBtn" aria-label="Pause" hidden><svg viewBox="0 0 24 24" fill="currentColor" id="pauseIco"></svg></button>
   <button class="ib" id="muteBtn" aria-label="Mute voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="muteIco"></svg></button>
@@ -434,7 +434,7 @@ async function welcome(){const id=runId;say('Type a topic or tap the mic and say
  const P=[...compile({op:'text',x:500,y:250,s:'What do you want to learn?',size:60,c:'blue',align:'center',bold:true}),...compile({op:'path',pts:[[250,285],[420,279],[580,285],[750,277]],c:'red'}),...compile({op:'text',x:500,y:362,s:'math · history · science · anything',size:30,c:'gray',align:'center'})];
  await animate(P,1.25,id);if(id===runId)restPen(id)}
 function newTopic(){runId++;hush();killPrefetch();killFeed();if(view!==null)viewBoard(null);setPaused(false);thinking(false);
- hist=[];boards=[];pending=[];practice=null;curTitle='';inkPrims=[];strokes=[];boardOps=[];ghostPrims=[];lastArea='';redraw();$('#topic').textContent='Your AI whiteboard tutor';setMode('welcome');renderChips();welcome()}
+ hist=[];boards=[];pending=[];practice=null;curTitle='';inkPrims=[];strokes=[];boardOps=[];ghostPrims=[];lastArea='';redraw();$('#topic').textContent='';setMode('welcome');renderChips();welcome()}
 
 /* ---------- learner drawing ---------- */
 const TOOLS=['black','blue','red','green'];let tool='black',drawing=null;
