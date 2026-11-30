@@ -373,7 +373,7 @@ async function closeScene(o,id){await restPen(id);if(id!==runId)return;if(!o)o={
  else if(o.t==='end'){setMode('end');const s=String(o.say||'That’s the whole topic. Nice work!');say(s);await speak(s,id)}
  else{const s=String(o.q||'Does that make sense?');setMode('check',{q:s});say(s);await speak(s,id)}}
 function fail(e,fn){const c=e&&e.code;retryFn=()=>{retryFn=null;fn()};
- const msg=c==='auth'?'Your API key was rejected. Open Settings and check it.':c==='nokey'?'Add your Claude API key in Settings to start live lessons.':c==='rate_limited'?'I’m getting a lot of requests. Give it a few seconds, then try again.':c==='not_granted'?'Marker needs your permission to ask Claude. Tap Try again to allow it.':'I lost my train of thought and couldn’t reach Claude. Try again?';
+ const msg=c==='auth'?(SERVER_URL?'The lesson server refused the request. Check its setup.':'Your API key was rejected. Open Settings and check it.'):c==='nokey'?'Add your Claude API key in Settings to start live lessons.':c==='rate_limited'?'I’m getting a lot of requests. Give it a few seconds, then try again.':c==='not_granted'?'Marker needs your permission to ask Claude. Tap Try again to allow it.':'I lost my train of thought and couldn’t reach Claude. Try again?';
  thinking(false);setMode('error',{msg});say(msg);restPen(runId)}
 function killPrefetch(){if(prefetch){prefetch.f.aborted=true;safe(()=>prefetch.f.ctrl.abort());prefetch=null}}
 function killFeed(){if(curFeed&&!curFeed.done){curFeed.aborted=true;safe(()=>curFeed.ctrl.abort())}}
@@ -471,14 +471,16 @@ SUGG.forEach(s=>{const b=document.createElement('button');b.type='button';b.clas
 /* ---------- start ---------- */
 setTool('black');setMode('welcome');fit();
 document.fonts.load('400 40px Kalam').then(()=>document.fonts.load('700 40px Kalam')).catch(()=>{}).then(()=>{fit();welcome()});
-/* ---------- Claude API (your own key) ---------- */
+/* ---------- Claude API ---------- */
+// Lesson server URL (your Cloudflare Worker). When set, visitors need no key of their own.
+const SERVER_URL='';
 let apiKey='',model='claude-sonnet-5-5';
 try{apiKey=localStorage.getItem('marker.key')||'';model=localStorage.getItem('marker.model')||model}catch(e){}
 async function b64(blob){const a=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)}
 async function claudeCall(input,opts={}){
  const msgs=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content}));
  if(opts.images&&opts.images.length){const last=msgs[msgs.length-1],blocks=[];for(const b of opts.images)blocks.push({type:'image',source:{type:'base64',media_type:'image/png',data:await b64(b)}});blocks.push({type:'text',text:last.content});msgs[msgs.length-1]={role:'user',content:blocks}}
- const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:opts.max||4096,stream:true,messages:msgs})});
+ const res=await fetch(SERVER_URL||'https://api.anthropic.com/v1/messages',{method:'POST',signal:opts.signal,headers:SERVER_URL?{'content-type':'application/json'}:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:opts.max||4096,stream:true,messages:msgs})});
  if(!res.ok){let m='';try{m=((await res.json()).error||{}).message||''}catch(e){}throw{code:res.status===429||res.status===529?'rate_limited':res.status===401||res.status===403?'auth':'error',message:m}}
  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='';
  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;
@@ -488,8 +490,8 @@ async function claudeCall(input,opts={}){
  return{text}}
 function openSettings(){$('#keyIn').value=apiKey;$('#modelIn').value=model;safe(()=>$('#settings').showModal())}
 $('#setBtn').onclick=openSettings;
-$('#forgetKey').onclick=()=>{apiKey='';sample=null;$('#keyIn').value='';try{localStorage.removeItem('marker.key')}catch(e){}updFine()};
-$('#settings').addEventListener('close',()=>{const d=$('#settings');if(d.returnValue==='save'){apiKey=$('#keyIn').value.trim();model=$('#modelIn').value;try{localStorage.setItem('marker.key',apiKey);localStorage.setItem('marker.model',model)}catch(e){}sample=apiKey?claudeCall:null;updFine();}
+$('#forgetKey').onclick=()=>{apiKey='';sample=SERVER_URL?claudeCall:null;$('#keyIn').value='';try{localStorage.removeItem('marker.key')}catch(e){}updFine()};
+$('#settings').addEventListener('close',()=>{const d=$('#settings');if(d.returnValue==='save'){apiKey=$('#keyIn').value.trim();model=$('#modelIn').value;try{localStorage.setItem('marker.key',apiKey);localStorage.setItem('marker.model',model)}catch(e){}sample=(SERVER_URL||apiKey)?claudeCall:null;updFine();}
  d.returnValue='';const t=pendingTopic;pendingTopic='';if(t){if(sample)start(t);else start({demo:1})}});
 function updFine(){$('#fine').textContent=sample?'Lessons are generated live by Claude and can make mistakes. Draw on the board anytime with the markers in the tray.':'Add your Claude API key in Settings (the gear, top right) for live lessons. Without one, a built-in synthetic division sample plays.'}
 
@@ -505,7 +507,7 @@ function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
    rec.onstart=()=>h.s({state:'listening'});rec.onend=()=>h.s({state:'idle'});rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')$('#mic').hidden=true};
    rec.start();return Promise.resolve()},
   stop(){safe(()=>rec&&rec.stop());return Promise.resolve()}}}
-sample=apiKey?claudeCall:null;canSee=true;dict=makeDict();
+sample=(SERVER_URL||apiKey)?claudeCall:null;canSee=true;if(SERVER_URL){$('#keyIn').closest('label').hidden=true;$('#keyIn').closest('label').nextElementSibling.hidden=true;$('#forgetKey').hidden=true}dict=makeDict();
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}else{$('#voice').hidden=true;$('#muteBtn').hidden=true}
 if(dict){$('#mic').hidden=false;
  dict.onPartial(({text})=>{$('#inp').value=base+text});
