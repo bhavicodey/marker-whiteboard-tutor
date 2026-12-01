@@ -730,7 +730,7 @@ async function resumeTopic(it){let full=it;if(session){try{full=await api('/topi
  const done=full.done||[],cur=Math.min((full.outline||[]).length-1,Math.max(full.curTopic|0,0));level=full.level||level;
  start(full.title,{id:full.id,outline:full.outline||[],done,curTopic:cur,resume:(full.outline||[]).length>0,style:full.style||'lesson',material:full.material?full.material:undefined,label:'Continue: '+full.title})}
 /* ---------- Google sign-in ---------- */
-const GOOGLE_CLIENT_ID='';
+const GOOGLE_CLIENT_ID='383168059232-kbmkk7tspd4m2s91qcb1obpo7604k581.apps.googleusercontent.com';
 function acctUI(){const b=$('#acctBtn');b.hidden=!GOOGLE_CLIENT_ID||!SERVER_URL;const av=$('#acctAv');
  if(user){$('#acctLbl').textContent=(user.name||user.email||'Account').split(' ')[0];av.textContent=(user.name||user.email||'?')[0].toUpperCase();av.style.backgroundImage=user.picture&&/^https:\/\//.test(user.picture)?`url("${user.picture.replace(/["\\)]/g,'')}")`:'';if(av.style.backgroundImage)av.textContent=''}
  else{$('#acctLbl').textContent='Sign in';av.textContent='';av.style.backgroundImage=''}}

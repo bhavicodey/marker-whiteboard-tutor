@@ -6,7 +6,7 @@
 // GET/PUT/DELETE /topics[/id] -> saved topics for the signed-in user (KV binding: STORE)
 
 const ALLOWED_ORIGINS = ['https://bhavicodey.github.io'];
-const GOOGLE_CLIENT_ID = '';
+const GOOGLE_CLIENT_ID = '383168059232-kbmkk7tspd4m2s91qcb1obpo7604k581.apps.googleusercontent.com';
 const MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'];
 const VOICES = ['apollo', 'thalia', 'orion', 'luna', 'athena', 'helena', 'arcas', 'zeus'];
 const MAX_TOKENS = 4096;
