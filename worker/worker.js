@@ -82,15 +82,18 @@ export default {
     const payload = JSON.stringify(clean);
     if (payload.length > 4000000) return fail(413, 'Request too large.', origin);
 
-    const upstream = await fetch('https://api.anthropic.com/v1/messages', {
+    const call = (p) => fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         'x-api-key': env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
-      body: payload,
+      body: p,
     });
+    // Thinking off = replies start right away. If a model refuses that setting, retry without it.
+    let upstream = await call(JSON.stringify({ ...clean, thinking: { type: 'disabled' } }));
+    if (upstream.status === 400) upstream = await call(payload);
 
     const headers = new Headers(cors(origin));
     headers.set('content-type', upstream.headers.get('content-type') || 'text/event-stream');
