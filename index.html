@@ -67,6 +67,26 @@ select{padding:0 8px;max-width:150px}option,optgroup{color:#1d2129;background:#f
 .tbtn{height:40px;padding:0 13px;border-radius:11px;border:1px solid rgba(0,0,0,.16);background:rgba(255,255,255,.6);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;color:#1d2129;transition:transform .15s,background .2s}
 .tbtn:hover:not(:disabled){transform:translateY(-1px);background:#fff}.tbtn:active:not(:disabled){transform:scale(.96)}
 .tbtn.pri{background:#1d2129;color:#fff;border-color:transparent}.tbtn.pri:hover:not(:disabled){background:#2b3140}.tbtn:disabled{opacity:.42;cursor:default}
+.modebtn{height:40px;display:flex;align-items:center;gap:8px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:14px;transition:background .2s,transform .15s}
+.modebtn:hover{background:var(--panel2)}.modebtn:active{transform:scale(.96)}.modebtn svg{width:18px;height:18px}
+.modebtn.voice{background:rgba(255,210,63,.14);border-color:rgba(255,210,63,.45);color:#ffe27a}
+.modes{display:grid;gap:10px;margin-bottom:12px}
+.mode{display:grid;grid-template-columns:44px 1fr;gap:2px 12px;align-items:start;text-align:left;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--panel);cursor:pointer;color:var(--on);transition:transform .2s,border-color .2s,background .2s}
+.mode:hover,.mode:focus-visible{transform:translateY(-2px);border-color:rgba(255,210,63,.6);background:var(--panel2)}
+.mode svg{grid-row:span 3;width:44px;height:44px;padding:10px;border-radius:12px;background:var(--hl);color:#1b1f27}
+.mode b{font-size:17px}.mode span{color:var(--mut);font-size:14px;line-height:1.4}.mode em{font-style:normal;font-size:12px;color:#ffb4a8}
+.strip{flex:none;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;animation:rise .4s both}
+.sbtn{height:46px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:14px;transition:transform .15s,background .2s,opacity .2s}
+.sbtn svg{width:17px;height:17px;flex:none}.sbtn:hover:not(:disabled){background:var(--panel2);transform:translateY(-1px)}.sbtn:active:not(:disabled){transform:scale(.96)}
+.sbtn:disabled{opacity:.4;cursor:default}.sbtn.on{background:var(--hl);color:#1b1f27;border-color:transparent}
+.sbtn.pri{background:linear-gradient(180deg,#ffe066,var(--hl));color:#1b1f27;border-color:transparent;box-shadow:0 6px 18px -6px rgba(255,200,40,.6)}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-right:8px}.ph span{font-size:12px;color:var(--mut);font-weight:600}
+.pbar{height:5px;border-radius:5px;background:var(--panel2);margin:2px 8px 10px 0;overflow:hidden}.pbar i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,var(--hl),#ff9f1a);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.step.done .dot{background:rgba(60,207,125,.18);color:var(--ok);border-color:rgba(60,207,125,.45)}
+.subs{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px 38px}
+.sub{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mut);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.sub:hover{color:var(--on);background:var(--panel)}.sub.on{background:var(--on);color:#1b2540;border-color:transparent}
+.mic.auto{box-shadow:0 0 0 3px rgba(255,210,63,.5)}
 /* side panel */
 .side{position:sticky;top:calc(var(--top) + 18px);height:calc(100dvh - var(--top) - 40px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:12px}
 .panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -107,7 +127,7 @@ select{padding:0 8px;max-width:150px}option,optgroup{color:#1d2129;background:#f
 .pathbox{flex:1;min-height:90px;display:flex;flex-direction:column;padding:14px 10px 10px 16px}
 .pathbox h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:700}
 #chips{flex:1;overflow-y:auto;display:flex;flex-direction:column;padding-right:6px;scrollbar-width:thin}
-.step{position:relative;display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 8px 6px 0;border:0;background:none;text-align:left;cursor:pointer;border-radius:12px;color:var(--mut);transition:color .2s,background .2s}
+.step{position:relative;flex:none;display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 8px 6px 0;border:0;background:none;text-align:left;cursor:pointer;border-radius:12px;color:var(--mut);transition:color .2s,background .2s}
 .step:hover{color:var(--on);background:var(--panel)}
 .step::before{content:"";position:absolute;left:13px;top:-6px;height:12px;width:2px;background:var(--line)}.step:first-child::before{display:none}
 .step .dot{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--panel2);border:1px solid var(--line);transition:all .3s}
@@ -147,12 +167,7 @@ dialog input,dialog select{height:48px;border-radius:12px;border:1px solid var(-
  <div class="brand"><svg viewBox="0 0 132 28" style="--cap:#ffd23f" id="logo"></svg>Marker</div>
  <div class="topic"><span class="lab" id="topicLab" hidden>Learning</span><span id="topic"></span></div>
  <div class="ctrls">
-  <div class="seg">
-   <button class="ib" id="pauseBtn" aria-label="Pause" title="Pause (Space)" hidden><svg viewBox="0 0 24 24" fill="currentColor" id="pauseIco"></svg></button>
-   <button class="ib" id="muteBtn" aria-label="Mute voice" title="Mute voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="muteIco"></svg></button>
-   <select id="voice" aria-label="Voice" title="Tutor voice"></select>
-   <select id="rate" aria-label="Speaking speed" title="Speaking speed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select>
-  </div>
+  <button class="modebtn" id="modeBtn" type="button" title="Switch between voice conversation and text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" id="modeIco"></svg><span id="modeLbl">Voice chat</span></button>
   <button class="ib" id="fsBtn" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button class="ib" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="tb" id="newBtn" title="Start a new topic">New topic</button>
@@ -181,21 +196,36 @@ dialog input,dialog select{height:48px;border-radius:12px;border:1px solid var(-
    <div class="who"><div class="ava"><svg viewBox="0 0 132 28" style="--cap:#1d2129" id="avaLogo"></svg></div><div><b>Marker</b><span id="status">Ready when you are</span></div><div class="eq" id="eq"><i></i><i></i><i></i><i></i></div></div>
    <p id="capT"></p><div class="thk" id="thk" hidden><i></i><i></i><i></i></div>
   </section>
+  <div class="strip" id="strip" hidden>
+   <button class="sbtn" id="pauseBtn" type="button" title="Pause or resume (Space)"><svg viewBox="0 0 24 24" fill="currentColor" id="pauseIco"></svg><span id="pauseLbl">Pause</span></button>
+   <button class="sbtn" id="replayBtn" type="button" title="Hear that again (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Repeat</span></button>
+   <button class="sbtn pri" id="nextTopicBtn" type="button" title="Move on to the next topic (N)"><span>Next topic</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div>
   <div class="card enter" id="welcomeCard">
    <p class="q">What do you want to learn?</p>
    <div class="tiles" id="sugg"></div>
    <div class="lvl" role="radiogroup" aria-label="Level" id="lvl">Level:</div>
   </div>
   <div class="card" id="card" hidden><p class="q" id="cardQ"></p><div class="btns" id="cardB"></div></div>
-  <section class="panel pathbox" id="pathBox" hidden><h3>Lesson path</h3><nav id="chips" aria-label="Boards from this lesson"></nav></section>
+  <section class="panel pathbox" id="pathBox" hidden><div class="ph"><h3>Lesson plan</h3><span id="planCount"></span></div><div class="pbar"><i id="planBar"></i></div><nav id="chips" aria-label="Lesson topics and boards"></nav></section>
   <form class="ask" id="ask"><input id="inp" autocomplete="off" aria-label="Type a topic, answer or question"><button type="button" class="round mic" id="mic" aria-label="Speak instead of typing" title="Speak (M)" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="round send" aria-label="Send" title="Send (Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
-  <div class="foot"><p class="fine" id="fine"></p><p class="keys"><kbd>Space</kbd> pause · <kbd>←</kbd><kbd>→</kbd> boards · <kbd>/</kbd> type · <kbd>M</kbd> mic · <kbd>F</kbd> full screen · <kbd>Esc</kbd> back</p></div>
+  <div class="foot"><p class="fine" id="fine"></p><p class="keys"><kbd>Space</kbd> pause · <kbd>N</kbd> next topic · <kbd>R</kbd> repeat · <kbd>←</kbd><kbd>→</kbd> boards · <kbd>M</kbd> mic · <kbd>/</kbd> type · <kbd>F</kbd> full screen</p></div>
  </aside>
 </main>
+<dialog id="modeDlg"><form method="dialog">
+ <h2>How do you want to learn?</h2>
+ <div class="modes">
+  <button class="mode" value="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Voice conversation</b><span>Marker talks, then listens. Just answer out loud. Say “next topic”, “repeat” or “check my work” anytime.</span><em id="voiceWarn" hidden>Listening needs Chrome or Edge. Marker will still talk.</em></button>
+  <button class="mode" value="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg><b>Text</b><span>Read along and type your answers. Marker stays quiet, at your own pace.</span></button>
+ </div>
+ <p class="fine">Switch anytime with the button at the top.</p>
+</form></dialog>
 <dialog id="settings"><form method="dialog">
  <h2>Settings</h2>
  <label>Claude API key<input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
  <p class="fine">Saved only in this browser and sent only to api.anthropic.com. Create one at console.anthropic.com. Usage is billed to your Anthropic account.</p>
+ <label>Tutor voice<select id="voice"></select></label>
+ <label>Speaking speed<select id="rate"><option value="0.85">Slower (0.85×)</option><option value="1" selected>Normal (1×)</option><option value="1.15">Faster (1.15×)</option><option value="1.3">Fastest (1.3×)</option></select></label>
  <label>Model<select id="modelIn"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (fast, recommended)</option><option value="claude-opus-5-5">Claude Opus 5.5 (smartest, slower)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option></select></label>
  <div class="btns"><button class="btn pri" value="save">Save</button><button class="btn" value="cancel">Cancel</button><button class="btn" type="button" id="forgetKey">Forget key</button></div>
 </form></dialog>
@@ -215,7 +245,7 @@ const MK_V=`<svg viewBox="0 0 28 132" aria-hidden="true">${MKI}</svg>`;
 const MK_H=`<svg viewBox="0 0 132 28" aria-hidden="true"><g transform="translate(0 28) rotate(-90)">${MKI}</g></svg>`;
 $('#penSvg').innerHTML=MK_V;$('#logo').innerHTML=$('#avaLogo').innerHTML=`<g transform="translate(0 28) rotate(-90)">${MKI}</g>`;
 const ICO={pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',play:'<path d="M7 5l12 7-12 7z"/>',on:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',off:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>'};
-$('#pauseIco').innerHTML=ICO.pause;$('#muteIco').innerHTML=ICO.on;
+$('#pauseIco').innerHTML=ICO.pause;
 
 const SYS=`You are Marker, a brilliant, warm whiteboard tutor teaching one learner live. You talk out loud while drawing with markers on a whiteboard, like the best teacher they have ever had: clear, visual, encouraging, a little playful, never condescending. You check understanding constantly and adapt.
 
@@ -247,6 +277,13 @@ table {"op":"table","x":0,"y":0,"cw":90,"ch":56,"rows":[["3","1","-2"],["","","3
 timeline {"op":"timeline","x1":60,"x2":940,"y":330,"items":[{"d":"1789","l":"Bastille falls"}],"c":"black"}  up to 8 items, evenly spaced; labels alternate above and below, so it needs about 90px free above and below y. Labels at most 18 characters.
 graph {"op":"graph","x":0,"y":0,"w":0,"h":0,"xr":[-5,5],"yr":[-4,6],"xl":"x","yl":"y","curves":[{"pts":[[x,y],...],"c":"blue"}]}  axes with ticks; curve points are DATA coordinates (compute 15 to 40 points yourself).
 
+LESSON PLAN:
+- In your FIRST reply only, before the scene line, output {"t":"outline","topics":["...","..."]}: the 4 to 8 topics this lesson covers, in order, each at most 6 words. Send a new outline line later only if the plan really changes.
+- Every scene line includes "topic": the 0-based index of the outline topic it teaches, e.g. {"t":"scene","title":"Bring down and multiply","clear":true,"topic":1}.
+- Spend 1 to 3 scenes on a topic, then move to the next one. When the learner asks for the next topic or a specific topic, go there immediately with a fresh board.
+
+SPEED: the learner is waiting to hear you, so make the FIRST step of every reply short: one sentence under 15 words.
+
 TEACHING:
 - Level: {LEVEL}. Start from what they likely know. One idea per scene. Concrete example first, then the rule.
 - Short scenes (20 to 45 seconds of speech). End EVERY scene with check, practice or end.
@@ -273,10 +310,10 @@ const ACT={
  another:['Another one like this','Give another practice problem of the same kind with new numbers. Clear the board first.'],
  quiz:['Quiz me','Run a quick quiz over everything so far, one question at a time, starting now with a practice line.'],
  deeper:['Go deeper','Teach a more advanced extension of this topic.']};
-const LBL={check:'Check my work',newtopic:'New topic',retry:'Try again'};let pendingTopic='';
+const LBL={check:'Check my work',newtopic:'New topic',retry:'Try again',nexttopic:'Next topic →'};let pendingTopic='';
 const PH={welcome:'Try “teach me synthetic division” or “the fall of Rome”',busy:'Ask a question anytime and I’ll stop to answer',check:'Or answer in your own words…',practice:'Draw your answer on the board, or type it here',grading:'Checking your work…'};
 const SUGG=[['Math','#ffd23f','Teach me synthetic division'],['History','#ff8a65','The fall of the Roman Empire'],['Science','#6be3a0','How photosynthesis works'],['History','#ff8a65','Causes of World War I'],['Math','#ffd23f','The Pythagorean theorem'],['Biology','#7fb2ff','How the heart pumps blood']];
-const DEMO=[{t:'scene',title:'Synthetic division',clear:true},
+const DEMO=[{t:'outline',topics:['What synthetic division is','Setting up the bracket','Multiply and add','Reading the answer']},{t:'scene',title:'Synthetic division',clear:true,topic:0},
 {t:'step',say:'Synthetic division is a speedy shortcut for dividing a polynomial by x minus a number. Let’s divide x cubed minus two x squared minus five x plus six, by x minus three.',draw:[{op:'text',x:40,y:72,s:'Synthetic division',size:48,c:'blue',bold:true},{op:'underline',x1:40,x2:410,y:90,c:'blue'},{op:'text',x:40,y:152,s:'(x³ − 2x² − 5x + 6) ÷ (x − 3)',size:38}]},
 {t:'step',say:'Put three in the little box, because x minus three is zero when x is three. Then write only the coefficients: one, negative two, negative five, six.',draw:[{op:'table',x:140,y:196,cw:110,ch:62,grid:'synthetic',rows:[['3','1','−2','−5','6'],['','','','',''],['','','','','']]}]},
 {t:'step',say:'Bring the one straight down. Multiply it by three, write that under negative two, and add. Then multiply, add. Multiply, add.',draw:[{op:'arrow',x1:305,y1:268,x2:305,y2:326,c:'gray'},{op:'text',x:305,y:364,s:'1',size:36,c:'green',align:'center'},{op:'text',x:415,y:302,s:'3',size:36,c:'red',align:'center'},{op:'text',x:415,y:364,s:'1',size:36,c:'green',align:'center'},{op:'text',x:525,y:302,s:'3',size:36,c:'red',align:'center'},{op:'text',x:525,y:364,s:'−2',size:36,c:'green',align:'center'},{op:'text',x:635,y:302,s:'−6',size:36,c:'red',align:'center'},{op:'text',x:635,y:364,s:'0',size:36,c:'green',align:'center'}]},
@@ -292,7 +329,7 @@ let inkPrims=[],ghostPrims=[],strokes=[],boardOps=[],boards=[],view=null;
 let runId=0,paused=false,mode='welcome',muted=false,rate=1;
 let sample=null,tts=null,dict=null,canSee=false;
 const synth=('speechSynthesis' in window)?window.speechSynthesis:null;
-let hist=[],topic='',level='High school',curFeed=null,prefetch=null,pending=[],practice=null,curTitle='',needWipe=true,retryFn=null,lastArea='';
+let outline=[],curTopic=-1,doneTopics=new Set(),voiceMode=false,autoTries=0;let hist=[],topic='',level='High school',curFeed=null,prefetch=null,pending=[],practice=null,curTitle='',needWipe=true,retryFn=null,lastArea='';
 const pen={x:0,y:0,r:90,rest:true};
 const mc=document.createElement('canvas').getContext('2d');
 const FONT=(z,b)=>`${b?700:400} ${z}px Kalam, "Segoe Print", "Comic Sans MS", cursive`;
@@ -383,19 +420,26 @@ async function animate(P,sp,id){for(let i=0;i<P.length;i++){const p=P[i];if(id!=
 async function wipe(id){saveBoard();ghostPrims=inkPrims;wipeCtx(g.ghost);ghostPrims.forEach(p=>drawPrim(g.ghost,p));erEl.hidden=false;penEl.classList.add('away');
  await frames(.95,t=>{const x=t*(W+140)-70,y=H*.5+Math.sin(t*Math.PI*7)*H*.36;erEl.style.transform=`translate3d(${x*scale}px,${y*scale}px,0) translate(-50%,-50%) rotate(${Math.sin(t*Math.PI*7)*8}deg) scale(${ps})`;g.ink.clearRect(0,0,Math.max(0,x-30),H);g.mine.clearRect(0,0,Math.max(0,x-30),H)},id);
  erEl.hidden=true;inkPrims=[];strokes=[];boardOps=[];lastArea='';wipeCtx(g.ink);wipeCtx(g.mine);updTray()}
-function saveBoard(){if(curTitle&&(inkPrims.length||strokes.length)){boards.push({title:curTitle,prims:inkPrims,strokes:strokes.slice()});renderChips()}}
+function saveBoard(){if(curTitle&&(inkPrims.length||strokes.length)){boards.push({title:curTitle,prims:inkPrims,strokes:strokes.slice(),topic:curTopic});renderChips()}}
 
 /* ---------- voice ---------- */
 const estSec=s=>String(s).split(/\s+/).filter(Boolean).length/2.6/rate;
 const eqOn=v=>$('#eq').classList.toggle('on',v);
-async function speak(text,id){text=String(text||'').slice(0,1900);if(!text)return;
- if(!muted&&natural()){const b=await voiceFor(text);if(id!==runId)return;if(b){await playBlob(b);return}}
+function chunks(text){const s=String(text).match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[String(text)];let a=0,first=s[0];while(first.trim().length<14&&a+1<s.length){a++;first+=s[a]}const rest=s.slice(a+1).join('').trim();return rest?[first.trim(),rest]:[first.trim()]}
+const ACKS={q:'Good question! Let me show you.',got:'Great, let’s keep going.',next:'Okay, moving on!',sure:'Sure thing.',look:'Let me take a look.'};
+let ackP=Promise.resolve(),lastSpoken='';
+function warmAcks(){if(natural()&&!muted)Object.values(ACKS).forEach(t=>voiceFor(t))}
+function ack(k){if(muted||!natural()||!ACKS[k])return;ackP=voiceFor(ACKS[k]).then(b=>b&&!muted?playBlob(b):null).catch(()=>{})}
+async function speak(text,id){text=String(text||'').slice(0,1900);if(!text)return;lastSpoken=text;
+ if(!muted&&natural()){await ackP;if(id!==runId)return;const cs=chunks(text),ps=cs.map(c=>voiceFor(c));let k=0;
+  for(;k<cs.length;k++){const b=await ps[k];if(id!==runId)return;if(!b)break;await playBlob(b);if(id!==runId)return}
+  if(k>=cs.length)return;text=cs.slice(k).join(' ')}
  try{if(!muted&&tts)await tts.speak(text,{voice:$('#voice').value,rate});
   else if(!muted&&synth){await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.rate=rate;u.voice=synth.getVoices().find(v=>v.name===$('#voice').value)||null;u.onend=u.onerror=r;synth.cancel();synth.speak(u);eqOn(true);setTimeout(r,(estSec(text)*2+6)*1000)});eqOn(false)}
   else await frames(estSec(text)*.9,()=>{},id)}
  catch(e){if(e&&e.code==='not_granted'){tts=null;$('#voice').hidden=true}else if(id===runId&&e&&e.code==='rate_limited')await frames(estSec(text)*.8,()=>{},id)}}
 function hush(){stopAudio();safe(()=>tts&&tts.stop());safe(()=>synth&&synth.cancel());wipeCtx(g.live);eqOn(false)}
-function setPaused(v){paused=v;if(curAudio)safe(()=>v?curAudio.pause():curAudio.play());if(tts)safe(()=>v?tts.pause():tts.resume());if(synth)safe(()=>v?synth.pause():synth.resume());$('#pauseBtn').setAttribute('aria-label',v?'Resume':'Pause');$('#pauseBtn').classList.toggle('on',v);$('#pauseIco').innerHTML=v?ICO.play:ICO.pause}
+function setPaused(v){paused=v;if(curAudio)safe(()=>v?curAudio.pause():curAudio.play());if(tts)safe(()=>v?tts.pause():tts.resume());if(synth)safe(()=>v?synth.pause():synth.resume());$('#pauseBtn').setAttribute('aria-label',v?'Resume':'Pause');$('#pauseBtn').classList.toggle('on',v);$('#pauseIco').innerHTML=v?ICO.play:ICO.pause;$('#pauseLbl').textContent=v?'Resume':'Pause';$('#pauseBtn').disabled=!v&&mode!=='busy'}
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const say=t=>{const p=$('#capT');p.textContent='';const ws=String(t||'').split(/\s+/).filter(Boolean);if(RM||ws.length>90){p.textContent=t;return}
  const per=380/rate;ws.forEach((w,i)=>{const sp=document.createElement('span');sp.className='w';sp.style.animationDelay=Math.round(i*per)+'ms';sp.textContent=w+' ';p.append(sp)})};
@@ -431,7 +475,7 @@ class Feed{constructor(){this.q=[];this.objs=[];this.w=null;this.done=false;this
 function scanner(on){const st={pos:0,depth:0,start:0,str:false,esc:false};return text=>{if(!text.includes('{'))return;if(text.length<st.pos)Object.assign(st,{pos:0,depth:0,str:false,esc:false});
  for(let i=st.pos;i<text.length;i++){const ch=text[i];if(st.str){if(st.esc)st.esc=false;else if(ch==='\\')st.esc=true;else if(ch==='"')st.str=false;continue}
   if(ch==='"'){if(st.depth)st.str=true;continue}if(ch==='{'){if(!st.depth)st.start=i;st.depth++}else if(ch==='}'&&st.depth){if(!--st.depth){try{on(JSON.parse(text.slice(st.start,i+1)))}catch(e){}}}}st.pos=text.length}}
-function gen(messages){const f=new Feed(),sc=scanner(o=>{if(o&&typeof o.t==='string'){if(!muted){const t=o.t==='step'||o.t==='end'?o.say:o.q;if(t)voiceFor(String(t))}f.push(o)}});
+function gen(messages){const f=new Feed(),sc=scanner(o=>{if(o&&typeof o.t==='string'){if(!muted){const t=o.t==='step'||o.t==='end'?o.say:o.q;if(t)chunks(String(t).slice(0,1900)).forEach(c=>voiceFor(c))}f.push(o)}});
  sample(messages,{signal:f.ctrl.signal,cache:false,modelTier:'default',onText:({text})=>{f.text=text;sc(text)}})
  .then(r=>{f.raw=(r&&r.text)||f.text;f.text=f.raw;sc(f.raw);if(!f.objs.length)f.err={code:'empty'};f.end()})
  .catch(e=>{f.err=e||{code:'error'};f.end()});return f}
@@ -442,13 +486,15 @@ function describe(extra=[]){const it=boardOps.concat(extra.map(op=>({op,bb:bbox(
  if(strokes.length){const bb=bbox(strokes.map(s=>({k:'s',pts:s.pts,w:s.w})));if(bb){maxY=Math.max(maxY,bb[3]);L.push(`learner's handwriting x${r(bb[0])}–${r(bb[2])} y${r(bb[1])}–${r(bb[3])}`)}}
  return L.length?L.slice(-34).join('; ')+`. Content reaches down to y${r(maxY)}.`:'empty, the whole 1000 by 620 board is free.'}
 function userMsg(note,extra=[]){const parts=[];if(pending.length){parts.push(pending.join('\n'));pending=[]}
- parts.push(note,`Board right now (don't overlap it; use clear:true for a fresh board): ${describe(extra)}`,'Reply with the next scene, JSON Lines only.');return{role:'user',content:parts.join('\n\n')}}
+ parts.push(note,outline.length?`Lesson outline: ${outline.map((t,i)=>`${i}. ${t}`).join('; ')}. Current topic index: ${Math.max(0,curTopic)}.`:'',`Board right now (don't overlap it; use clear:true for a fresh board): ${describe(extra)}`,'Reply with the next scene, JSON Lines only.');return{role:'user',content:parts.join('\n\n')}}
 function feedDone(f,id){if(f.aborted||f.err||f.inHist||!sample)return;hist.push({role:'assistant',content:f.raw});f.inHist=true;
  const last=f.objs[f.objs.length-1];
  if(id===runId&&last&&last.t==='check'&&!pending.length){const extra=f.objs.filter(o=>o.t==='step'&&!o._played).flatMap(o=>Array.isArray(o.draw)?o.draw:[]);const m=userMsg(`Learner: "${ACT.got[0]}." ${ACT.got[1]}`,extra);prefetch={m,f:gen([...trim(hist),m])}}}
 async function run(feed){const id=++runId;curFeed=feed;setMode('busy');thinking(true);feed.doneP.then(()=>feedDone(feed,id));let close=null;
  for(;;){const o=await feed.next();if(id!==runId)return;if(!o)break;
-  if(o.t==='scene'){if((o.clear||needWipe)&&(inkPrims.length||strokes.length)){thinking(false);await wipe(id);if(id!==runId)return;thinking(true)}needWipe=false;curTitle=String(o.title||'Lesson').slice(0,48);renderChips();glow()}
+  if(o.t==='outline'){const ts=(Array.isArray(o.topics)?o.topics:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,10);if(ts.length){outline=ts;renderChips()}}
+  else if(o.t==='scene'){if((o.clear||needWipe)&&(inkPrims.length||strokes.length)){thinking(false);await wipe(id);if(id!==runId)return;thinking(true)}needWipe=false;curTitle=String(o.title||'Lesson').slice(0,48);
+   const tp=Number(o.topic);if(Number.isInteger(tp)&&tp>=0&&tp<outline.length){for(let q=0;q<tp;q++)doneTopics.add(q);curTopic=tp}else if(curTopic<0&&outline.length)curTopic=0;renderChips();glow()}
   else if(o.t==='step'){thinking(false);o._played=1;await playStep(o,id);if(id!==runId)return;if(!feed.q.length&&!feed.done)thinking(true)}
   else if(o.t==='check'||o.t==='practice'||o.t==='end')close=o}
  thinking(false);if(feed.err&&!close)return fail(feed.err,()=>run(gen(trim(hist))));await closeScene(close,id)}
@@ -458,39 +504,61 @@ async function playStep(o,id){const P=[];(Array.isArray(o.draw)?o.draw:[]).slice
 async function closeScene(o,id){await restPen(id);if(id!==runId)return;if(!o)o={t:'check',q:'Does that make sense so far?'};
  if(o.t==='practice'){practice={task:String(o.task||o.q||''),answer:String(o.answer||''),q:String(o.q||o.task||'Your turn!')};const a=Array.isArray(o.area)?o.area.map(Number):null;
   if(a&&a.length===4&&a.every(isFinite)&&a.join()!==lastArea){lastArea=a.join();const P=[...compile({op:'rect',x:a[0],y:a[1],w:a[2],h:a[3],c:'gray',dash:true}),...compile({op:'text',x:a[0]+10,y:a[1]+26,s:'your turn',size:20,c:'gray'})];boardOps.push({op:{op:'practice answer box'},bb:bbox(P)});await animate(P,2.2,id);await restPen(id);if(id!==runId)return}
-  setMode('practice');say(practice.q);await speak(practice.q,id)}
- else if(o.t==='end'){setMode('end');burst();const s=String(o.say||'That’s the whole topic. Nice work!');say(s);await speak(s,id)}
- else{const s=String(o.q||'Does that make sense?');setMode('check',{q:s});say(s);await speak(s,id)}}
+  setMode('practice');say(practice.q);await speak(practice.q,id);if(id===runId)autoListen(true)}
+ else if(o.t==='end'){setMode('end');burst();doneTopics=new Set(outline.map((_,i)=>i));renderChips();const s=String(o.say||'That’s the whole topic. Nice work!');say(s);await speak(s,id);if(id===runId)autoListen(true)}
+ else{const s=String(o.q||'Does that make sense?');setMode('check',{q:s});say(s);await speak(s,id);if(id===runId)autoListen(true)}}
 function fail(e,fn){const c=e&&e.code;retryFn=()=>{retryFn=null;fn()};
  const msg=c==='auth'?(SERVER_URL?'The lesson server refused the request. Check its setup.':'Your API key was rejected. Open Settings and check it.'):c==='nokey'?'Add your Claude API key in Settings to start live lessons.':c==='rate_limited'?'I’m getting a lot of requests. Give it a few seconds, then try again.':c==='not_granted'?'Marker needs your permission to ask Claude. Tap Try again to allow it.':'I lost my train of thought and couldn’t reach Claude. Try again?';
  thinking(false);setMode('error',{msg});say(msg);restPen(runId)}
 function killPrefetch(){if(prefetch){prefetch.f.aborted=true;safe(()=>prefetch.f.ctrl.abort());prefetch=null}}
 function killFeed(){if(curFeed&&!curFeed.done){curFeed.aborted=true;safe(()=>curFeed.ctrl.abort())}}
 function demoNote(){retryFn=()=>openSettings();const m='That was the built-in sample. Add your Claude API key in Settings for live lessons on any topic, with drawing checks.';setMode('error',{msg:m});say(m)}
-function start(t){topic=String(t.demo?'sample':t).trim().slice(0,200);if(!topic)return;runId++;hush();killPrefetch();killFeed();if(view!==null)viewBoard(null);setPaused(false);
- boards=[];pending=[];practice=null;curTitle='';needWipe=true;$('#topic').textContent=topic;renderChips();
+function start(t){let chosen='';try{chosen=localStorage.getItem('marker.mode')||''}catch(e){}if(!chosen&&!t.demo&&!pendingStart&&!$('#modeDlg').open){pendingStart=t;$('#voiceWarn').hidden=!!dict;safe(()=>$('#modeDlg').showModal());return}
+ topic=String(t.demo?'sample':t).trim().slice(0,200);if(!topic)return;runId++;hush();killPrefetch();killFeed();if(view!==null)viewBoard(null);setPaused(false);
+ boards=[];pending=[];practice=null;curTitle='';needWipe=true;outline=[];curTopic=-1;doneTopics=new Set();$('#topic').textContent=topic;renderChips();warmAcks();
  if(!sample){if(!t.demo){pendingTopic=topic;return openSettings()}$('#topic').textContent='Sample: synthetic division';return run(arrFeed(DEMO))}
- hist=[{role:'user',content:`${SYS.replace('{LEVEL}',level)}\n\nThe learner wants to learn: "${topic}"\nLevel: ${level}\nThe board is empty.\nStart with a quick hook and the big picture, then teach the first idea. JSON Lines only.`}];
+ hist=[{role:'user',content:`${SYS.replace('{LEVEL}',level)}\n\nThe learner wants to learn: "${topic}"\nLevel: ${level}\nThe board is empty.\nBegin with the outline line, then a quick hook and the big picture, then teach the first topic. JSON Lines only.`}];
  run(gen(hist.slice()))}
 function next(note){const m=userMsg(note);hist.push(m);run(gen(trim(hist)))}
-function respond(text,kind='free'){text=String(text||'').trim();if(!text)return;
+function respond(text,kind='free',extra=''){text=String(text||'').trim();if(!text)return;
  if(mode==='welcome')return start(text);
+ if(kind==='free'&&quickCommand(text))return;
  if(!sample)return demoNote();
  if(mode==='grading'){say('One second, I’m still looking at your work.');return}
  if(mode==='practice'&&kind==='free')return grade(text);
  if(view!==null)viewBoard(null);
- const note=kind==='free'?`Learner: "${text}"`:`Learner: "${text}." ${ACT[kind][1]}`;
- if(mode==='busy'){const f=curFeed;runId++;hush();killPrefetch();
+ const note=kind==='free'?`Learner: "${text}"`:`Learner: "${text}." ${extra||(ACT[kind]||['',''])[1]}`;
+ const ak=kind==='free'?'q':kind==='got'||kind==='next'?'got':kind==='custom'?'next':'sure';
+ if(mode==='busy'){const f=curFeed;runId++;hush();killPrefetch();ack(ak);
   if(f&&!f.inHist){f.aborted=true;safe(()=>f.ctrl.abort());hist.push({role:'assistant',content:(f.text&&f.text.includes('{')?f.text:'{"t":"scene","title":"..."}')+'\n(interrupted by the learner)'})}
   setPaused(false);return next(`The learner interrupted you mid-scene. ${note}\nRespond to that directly on the board first (add to the board or clear it), then carry on with the lesson.`)}
  if(kind==='got'&&prefetch&&!prefetch.f.err&&!pending.length){const p=prefetch;prefetch=null;hist.push(p.m);return run(p.f)}
- killPrefetch();next(note)}
-function act(k){if(k==='check')return grade();if(k==='newtopic')return newTopic();if(k==='retry')return retryFn&&retryFn();respond(ACT[k][0],k)}
+ killPrefetch();stopAudio();ack(ak);next(note)}
+function nextTopic(){if(mode==='welcome'||mode==='grading')return;if(!sample)return demoNote();const n=curTopic+1;if(curTopic>=0)doneTopics.add(curTopic);
+ if(!outline.length)return respond('Next topic, please','custom','Move on to the next topic now with a fresh board.');
+ if(n>=outline.length)return respond('Next topic, please','custom','That was the last topic in the outline. Give a short recap of everything, then end with a practice line or an end line.');
+ respond('Next topic: '+outline[n],'custom',`Move on to topic ${n} of the outline ("${outline[n]}") now. Clear the board.`)}
+function jumpTopic(k){if(k===curTopic){if(view!==null)viewBoard(null);return}if(mode==='welcome'||mode==='grading')return;if(!sample)return demoNote();
+ respond('Take me to: '+outline[k],'custom',`Jump to topic ${k} of the outline ("${outline[k]}") now. Clear the board and teach it.`)}
+function replay(){if(!lastSpoken||mode==='busy'||mode==='grading')return;const id=runId;stopAudio();safe(()=>synth&&synth.cancel());say(lastSpoken);speak(lastSpoken,id)}
+function quickCommand(text){const t=text.toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim(),n=t.split(' ').length;if(!t||n>7)return false;
+ if(/\b(next topic|move on|skip (this|it|ahead)|next section|next chapter)\b/.test(t)){nextTopic();return true}
+ if(/\b(repeat|say (that|it) again|one more time|what did you say|come again)\b/.test(t)&&mode!=='busy'){replay();return true}
+ if(/^(pause|hold on|wait|stop)\b/.test(t)&&mode==='busy'){setPaused(true);return true}
+ if(/^(resume|continue|go on|keep going)\b/.test(t)&&paused){setPaused(false);return true}
+ if(/\bcheck (my )?(work|answer|drawing)\b/.test(t)&&strokes.length){grade();return true}
+ if(mode==='practice'&&/\b(hint|help me|i'?m stuck)\b/.test(t)){act('hint');return true}
+ if(mode==='practice'&&/^(show me|show me how|show the answer|i give up)\b/.test(t)){act('show');return true}
+ if((mode==='check'||mode==='after')&&/^(yes|yeah|yep|yup|ok|okay|sure|got it|i got it|makes sense|that makes sense|it makes sense|keep going|continue|next|go on|i understand|understood|cool|great|nice|perfect)\b/.test(t)){act(mode==='after'?'next':'got');return true}
+ if(mode==='check'&&/^(no|nope|not really|i'?m confused|i don'?t (get|understand)( it)?|confused|huh|what)$/.test(t)){act('other');return true}
+ if(/\b(slow down|slower|too fast)\b/.test(t)&&mode!=='welcome'){act('slower');return true}
+ return false}
+function act(k){if(k==='nexttopic')return nextTopic();if(k==='check')return grade();if(k==='newtopic')return newTopic();if(k==='retry')return retryFn&&retryFn();respond(ACT[k][0],k)}
 
 /* ---------- checking the learner's work ---------- */
 function snaps(){const mk=ink=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);if(ink)inkPrims.forEach(p=>drawPrim(x,p));drawStrokes(x,strokes,false);return new Promise(r=>c.toBlob(r,'image/png'))};return Promise.all([mk(1),mk(0)])}
 async function grade(text=''){if(!sample)return demoNote();if(!strokes.length&&!text){say('Draw your answer on the board first. Pick a marker from the tray below it.');return}
- const id=++runId;hush();killPrefetch();if(view!==null)viewBoard(null);setPaused(false);setMode('grading');thinking(true);say('Let me look at your work…');
+ const id=++runId;hush();killPrefetch();ack('look');if(view!==null)viewBoard(null);setPaused(false);setMode('grading');thinking(true);say('Let me look at your work…');
  const ctx=practice?`Practice task: ${practice.task}\nCorrect answer (the tutor's own key): ${practice.answer}`:`There is no formal task: the learner asked you to check what they drew. Lesson topic: "${topic}". Current board: "${curTitle}". Judge it against what is being taught.`;
  const useImg=canSee&&strokes.length;
  const prompt=`${GRADE}\n\n${ctx}${text?`\nThe learner also wrote or said: "${text}"`:''}\nWhat the tutor has on the board: ${describe()}${useImg?'':'\nNo images are attached: grade from their words only, and return no marks.'}`;
@@ -502,23 +570,31 @@ async function grade(text=''){if(!sample)return demoNote();if(!strokes.length&&!
  if(!res||typeof res!=='object')res={verdict:'unclear',say:'I couldn’t quite read that. Could you write it a little bigger and try again?',marks:[],next:'retry'};
  setMode('busy');await playStep({say:res.say,draw:Array.isArray(res.marks)?res.marks:[]},id);if(id!==runId)return;await restPen(id);if(id!==runId)return;
  pending.push(`[The learner just tried ${practice?`the practice problem "${practice.task}"`:'a drawing check'}. Verdict: ${res.verdict}. You told them: "${String(res.say||'').slice(0,300)}"]`);
- if(res.verdict!=='correct'&&practice)setMode('practice',{retry:1});else{practice=null;setMode('after',{ok:res.verdict==='correct'})}if(res.verdict==='correct')burst()}
+ if(res.verdict!=='correct'&&practice)setMode('practice',{retry:1});else{practice=null;setMode('after',{ok:res.verdict==='correct'})}if(res.verdict==='correct')burst();autoListen(true)}
 
 /* ---------- dock ---------- */
-function setMode(m,o={}){const was=mode;mode=m;const wc=$('#welcomeCard');wc.hidden=m!=='welcome';if(m==='welcome'&&was!=='welcome'){wc.classList.remove('enter');void wc.offsetWidth;wc.classList.add('enter')}$('#pauseBtn').hidden=m!=='busy';setStatus(m==='after'?(o.ok?'Nice work!':'Keep it up'):(STATUS[m]||''));$('#topicLab').hidden=m==='welcome'||!$('#topic').textContent;let q='',bs=[];
- if(m==='check'){q=o.q;bs=['got','other','example','slower']}
- else if(m==='practice'){q=(o.retry?'Try again: ':'Your turn: ')+practice.task;bs=['check','hint','show']}
- else if(m==='after'){q=o.ok?'Nice work!':'Let’s keep going.';bs=['next','another']}
+function setMode(m,o={}){const was=mode;mode=m;const wc=$('#welcomeCard');wc.hidden=m!=='welcome';if(m==='welcome'&&was!=='welcome'){wc.classList.remove('enter');void wc.offsetWidth;wc.classList.add('enter')}$('#strip').hidden=m==='welcome';$('#pauseBtn').disabled=m!=='busy'&&!paused;$('#replayBtn').disabled=m==='busy'||m==='grading'||!lastSpoken;$('#nextTopicBtn').disabled=m==='grading';setStatus(m==='after'?(o.ok?'Nice work!':'Keep it up'):(STATUS[m]||''));$('#topicLab').hidden=m==='welcome'||!$('#topic').textContent;let q='',bs=[];
+ if(m==='check'){q=o.q;bs=['got','other','example','nexttopic']}
+ else if(m==='practice'){q=(o.retry?'Try again: ':'Your turn: ')+practice.task;bs=['check','hint','show','nexttopic']}
+ else if(m==='after'){q=o.ok?'Nice work!':'Let’s keep going.';bs=['next','another','nexttopic']}
  else if(m==='end'){q='Lesson complete.';bs=['quiz','deeper','newtopic']}
  else if(m==='error'){q=o.msg;bs=['retry']}
  const cd=$('#card');cd.hidden=!q;$('#cardQ').textContent=q||'';if(q){cd.classList.remove('enter','ok','retry');void cd.offsetWidth;cd.classList.add('enter');if(m==='after'&&o.ok)cd.classList.add('ok');if(o.retry)cd.classList.add('retry')}const B=$('#cardB');B.innerHTML='';
  bs.forEach((k,i)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(i===0?' pri':'');b.textContent=k==='check'&&o.retry?'Check again':(LBL[k]||ACT[k][0]);b.onclick=()=>act(k);B.append(b)});
  $('#inp').placeholder=PH[m]||'Ask anything…';updTray()}
-function renderChips(){const el=$('#chips'),prev=el.children.length;el.innerHTML='';
- const add=(i,t,on,live)=>{const b=document.createElement('button');b.type='button';b.className='step'+(on?' on':'')+(live?' live':'');const n=document.createElement('span');n.className='dot';n.textContent=(i===null?boards.length:i)+1;const x=document.createElement('span');x.className='t';x.textContent=t;b.append(n,x);
-  if(live){const g=document.createElement('span');g.className='tag';g.textContent=view===null?'Now':'Back to live';b.append(g)}b.title=live?'Current board':'View this board';b.onclick=()=>viewBoard(i);el.append(b);if(el.children.length>prev)b.classList.add('pop')};
- boards.forEach((b,i)=>add(i,b.title,view===i,false));if(curTitle&&mode!=='welcome')add(null,curTitle,view===null,true);const has=!!el.children.length;el.hidden=!has;$('#pathBox').hidden=!has;
- const on=el.querySelector('.on');if(on)safe(()=>on.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'}))}
+function renderChips(){const el=$('#chips');el.innerHTML='';const live=curTitle&&mode!=='welcome';
+ const mkSub=(label,on,fn,title)=>{const b=document.createElement('button');b.type='button';b.className='sub'+(on?' on':'');b.textContent=label;b.title=title;b.onclick=fn;return b};
+ if(outline.length){const cur=Math.max(0,curTopic);
+  outline.forEach((t,k)=>{const b=document.createElement('button');b.type='button';const isCur=k===cur&&live,done=doneTopics.has(k)&&!isCur;b.className='step'+(isCur?' on live':'')+(done?' done':'');
+   const n=document.createElement('span');n.className='dot';n.textContent=done?'✓':k+1;const x=document.createElement('span');x.className='t';x.textContent=t;b.append(n,x);
+   if(isCur){const g=document.createElement('span');g.className='tag';g.textContent=view===null?'Now':'Back to live';b.append(g)}
+   b.title=isCur?'Current topic':'Go to this topic';b.onclick=()=>jumpTopic(k);el.append(b);
+   const mine=boards.map((bd,i)=>[bd,i]).filter(([bd])=>bd.topic===k);if(mine.length||isCur){const w=document.createElement('div');w.className='subs';
+    mine.forEach(([bd,i])=>w.append(mkSub('Board '+(i+1),view===i,()=>viewBoard(i),'Look back at: '+bd.title)));
+    if(isCur&&view!==null)w.append(mkSub('Live board',false,()=>viewBoard(null),'Back to the live lesson'));if(w.children.length)el.append(w)}});
+  $('#planCount').textContent=live?`Topic ${cur+1} of ${outline.length}`:'';$('#planBar').style.width=(live?Math.round(100*(doneTopics.size)/outline.length):0)+'%'}
+ else{boards.forEach((bd,i)=>el.append(mkSub('Board '+(i+1)+': '+bd.title,view===i,()=>viewBoard(i),'Look back')));if(live)el.append(mkSub('Live: '+curTitle,view===null,()=>viewBoard(null),'Current board'));$('#planCount').textContent='';$('#planBar').style.width='0'}
+ const has=!!el.children.length;el.hidden=!has;$('#pathBox').hidden=!has;const on=el.querySelector('.step.on');if(on)safe(()=>on.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'}))}
 let wasPaused=false;
 function viewBoard(i){if(i===null){if(view===null)return;view=null;board.classList.remove('viewing');$('#vbar').hidden=true;redraw();if(!wasPaused)setPaused(false)}
  else{if(view===null){wasPaused=paused;setPaused(true)}view=i;board.classList.add('viewing');$('#viewT').textContent=`Board ${i+1} of ${boards.length+(curTitle?1:0)}: ${boards[i].title}`;$('#vbar').hidden=false;redraw()}renderChips()}
@@ -526,7 +602,7 @@ async function welcome(){const id=runId;say('Type a topic or tap the mic and say
  const P=[...compile({op:'text',x:500,y:250,s:'What do you want to learn?',size:60,c:'blue',align:'center',bold:true}),...compile({op:'path',pts:[[250,285],[420,279],[580,285],[750,277]],c:'red'}),...compile({op:'text',x:500,y:362,s:'math · history · science · anything',size:30,c:'gray',align:'center'})];
  await animate(P,1.25,id);if(id===runId)restPen(id)}
 function newTopic(){runId++;hush();killPrefetch();killFeed();if(view!==null)viewBoard(null);setPaused(false);thinking(false);
- hist=[];boards=[];pending=[];practice=null;curTitle='';inkPrims=[];strokes=[];boardOps=[];ghostPrims=[];lastArea='';redraw();$('#topic').textContent='';setMode('welcome');renderChips();welcome()}
+ hist=[];boards=[];pending=[];practice=null;curTitle='';outline=[];curTopic=-1;doneTopics=new Set();inkPrims=[];strokes=[];boardOps=[];ghostPrims=[];lastArea='';redraw();$('#topic').textContent='';setMode('welcome');renderChips();welcome()}
 
 /* ---------- learner drawing ---------- */
 const TOOLS=['black','blue','red','green'];let tool='black',drawing=null;
@@ -553,7 +629,18 @@ $('#mic').onclick=()=>{if(!dict)return;if(listening){safe(()=>dict.stop());retur
  const r=dict.start();if(r&&r.catch)r.catch(e=>{listening=false;byMic=false;micUI();if(e&&e.code==='not_granted')$('#mic').hidden=true;if(pausedByMic){pausedByMic=false;setPaused(false)}});
  byMic=true;base=$('#inp').value.trim()?$('#inp').value.trim()+' ':'';if(mode==='busy'&&!paused){setPaused(true);pausedByMic=true}else safe(()=>tts&&tts.stop())};
 $('#pauseBtn').onclick=()=>setPaused(!paused);
-$('#muteBtn').onclick=()=>{muted=!muted;if(muted)stopAudio();$('#muteIco').innerHTML=muted?ICO.off:ICO.on;$('#muteBtn').classList.toggle('on',muted);$('#muteBtn').setAttribute('aria-label',muted?'Unmute voice':'Mute voice');if(muted){safe(()=>tts&&tts.stop());safe(()=>synth&&synth.cancel())}};
+$('#replayBtn').onclick=replay;$('#nextTopicBtn').onclick=nextTopic;
+const MIC_I='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',KEY_I='<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>';
+function setVoiceMode(v,save=true){voiceMode=v;muted=!v;if(save)try{localStorage.setItem('marker.mode',v?'voice':'text')}catch(e){}
+ $('#modeLbl').textContent=v?'Voice chat':'Text';$('#modeIco').innerHTML=v?MIC_I:KEY_I;$('#modeBtn').classList.toggle('voice',v);$('#modeBtn').setAttribute('aria-label',v?'Voice conversation on. Switch to text':'Text mode. Switch to voice conversation');
+ if(!v){stopAudio();safe(()=>synth&&synth.cancel());if(listening)safe(()=>dict.stop())}else if(mode!=='welcome')warmAcks();$('#mic').classList.toggle('auto',v&&!!dict)}
+function primeMic(){safe(()=>navigator.mediaDevices.getUserMedia({audio:true}).then(st=>st.getTracks().forEach(t=>t.stop())))}
+function autoListen(reset){if(reset)autoTries=0;if(!voiceMode||!dict||listening||$('#settings').open||$('#modeDlg').open)return;if(!['check','practice','after','end'].includes(mode))return;if(autoTries>=3)return;autoTries++;
+ byMic=true;base=$('#inp').value.trim()?$('#inp').value.trim()+' ':'';safe(()=>dict.start())}
+let pendingStart=null;
+$('#modeBtn').onclick=()=>{setVoiceMode(!voiceMode);if(voiceMode){primeMic();autoListen(true)}};
+$('#modeDlg').addEventListener('close',()=>{const v=$('#modeDlg').returnValue;$('#modeDlg').returnValue='';setVoiceMode(v!=='text');const t=pendingStart;pendingStart=null;if(t)start(t)});
+document.querySelectorAll('#modeDlg .mode').forEach(b=>b.addEventListener('click',()=>{if(b.value==='voice')primeMic()}));
 $('#rate').onchange=e=>{rate=+e.target.value||1;if(curAudio)curAudio.playbackRate=rate};
 $('#newBtn').onclick=newTopic;$('#backBtn').onclick=()=>viewBoard(null);
 function stepBoard(d){if(!boards.length)return;if(d<0)viewBoard(view===null?boards.length-1:Math.max(0,view-1));else if(view!==null)viewBoard(view+1<boards.length?view+1:null)}
@@ -562,14 +649,16 @@ function toggleFS(){if(document.fullscreenElement)safe(()=>document.exitFullscre
 $('#fsBtn').onclick=toggleFS;document.addEventListener('fullscreenchange',()=>$('#fsBtn').classList.toggle('on',!!document.fullscreenElement));
 document.addEventListener('keydown',e=>{const tg=e.target.tagName;
  if(/INPUT|TEXTAREA|SELECT/.test(tg)){if(e.key==='Escape')e.target.blur();return}
- if($('#settings').open)return;
+ if($('#settings').open||$('#modeDlg').open)return;
  if(e.code==='Space'&&tg!=='BUTTON'){if(mode==='busy'||paused){e.preventDefault();setPaused(!paused)}}
  else if(e.key==='ArrowLeft'){e.preventDefault();stepBoard(-1)}
  else if(e.key==='ArrowRight'){e.preventDefault();stepBoard(1)}
  else if(e.key==='Escape'){viewBoard(null)}
  else if(e.key==='/'){e.preventDefault();$('#inp').focus()}
  else if(e.key==='m'||e.key==='M'){if(!$('#mic').hidden)$('#mic').click()}
- else if(e.key==='f'||e.key==='F'){toggleFS()}});
+ else if(e.key==='f'||e.key==='F'){toggleFS()}
+ else if(e.key==='n'||e.key==='N'){nextTopic()}
+ else if(e.key==='r'||e.key==='R'){replay()}});
 SUGG.forEach(([cat,c,s],i)=>{const b=document.createElement('button');b.type='button';b.className='tile';b.style.setProperty('--i',i);b.style.setProperty('--c',c);const k=document.createElement('small');k.textContent=cat;const t=document.createElement('span');t.textContent=s;b.append(k,t);b.onclick=()=>start(s);$('#sugg').append(b)});
 ['Middle school','High school','College'].forEach(l=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.textContent=l;b.setAttribute('aria-checked',l===level);b.onclick=()=>{level=l;document.querySelectorAll('#lvl button').forEach(x=>x.setAttribute('aria-checked',x===b))};$('#lvl').append(b)});
 
@@ -617,11 +706,11 @@ function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
    rec.start();return Promise.resolve()},
   stop(){safe(()=>rec&&rec.stop());return Promise.resolve()}}}
 sample=(SERVER_URL||apiKey)?claudeCall:null;canSee=true;if(SERVER_URL){$('#keyIn').closest('label').hidden=true;$('#keyIn').closest('label').nextElementSibling.hidden=true;$('#forgetKey').hidden=true}dict=makeDict();
-loadVoices();if(synth)synth.onvoiceschanged=loadVoices;if(!synth&&!SERVER_URL)$('#muteBtn').hidden=true;
+loadVoices();if(synth)synth.onvoiceschanged=loadVoices;{let mm='';try{mm=localStorage.getItem('marker.mode')||''}catch(e){}setVoiceMode(mm!=='text',false)}
 if(dict){$('#mic').hidden=false;
  dict.onPartial(({text})=>{$('#inp').value=base+text});
  dict.onFinal(({text})=>{base+=text+' ';$('#inp').value=base});
- dict.onState(({state})=>{listening=state==='listening';micUI();if(state==='idle'){const v=$('#inp').value.trim(),m=byMic;byMic=false;if(m&&v){pausedByMic=false;submit()}else if(pausedByMic){pausedByMic=false;setPaused(false)}}})}
+ dict.onState(({state})=>{listening=state==='listening';micUI();setStatus(listening?'Listening… just talk':(STATUS[mode]||''));if(state==='idle'){const v=$('#inp').value.trim(),m=byMic;byMic=false;if(m&&v){pausedByMic=false;autoTries=0;submit()}else{if(pausedByMic){pausedByMic=false;setPaused(false)}else if(m&&voiceMode)setTimeout(()=>autoListen(false),400)}}})}
 updFine();
 }
 </script></body></html>
