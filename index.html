@@ -619,7 +619,7 @@ class Feed{constructor(){this.q=[];this.objs=[];this.w=null;this.done=false;this
 function scanner(on,part){const st={pos:0,depth:0,start:0,str:false,esc:false};return text=>{if(!text.includes('{'))return;if(text.length<st.pos)Object.assign(st,{pos:0,depth:0,str:false,esc:false});
  for(let i=st.pos;i<text.length;i++){const ch=text[i];if(st.str){if(st.esc)st.esc=false;else if(ch==='\\')st.esc=true;else if(ch==='"')st.str=false;continue}
   if(ch==='"'){if(st.depth)st.str=true;continue}if(ch==='{'){if(!st.depth)st.start=i;st.depth++}else if(ch==='}'&&st.depth){if(!--st.depth){try{on(JSON.parse(text.slice(st.start,i+1)))}catch(e){}}}}st.pos=text.length;if(part&&st.depth)part(text.slice(st.start),st.start)}}
-function gen(messages,spec=false){const f=new Feed(),fired=new Set();f.spec=spec;const sc=scanner(o=>{if(o&&typeof o.t==='string'){if(!muted&&!f.spec){const t=o.t==='step'||o.t==='end'?o.say:o.q;if(t)chunks(String(t).slice(0,1900)).forEach(c=>voiceFor(c))}f.push(o)}},
+function gen(messages,spec=false){const f=new Feed(),fired=new Set();f.spec=spec;const sc=scanner(o=>{if(o&&typeof o.t==='string'){if(o.t==='outline'&&!f.spec)applyOutline(o);if(!muted&&!f.spec){const t=o.t==='step'||o.t==='end'?o.say:o.q;if(t)chunks(String(t).slice(0,1900)).forEach(c=>voiceFor(c))}f.push(o)}},
   (frag,at)=>{if(fired.has(at))return;const m=frag.match(/^\{\s*"t"\s*:\s*"step"\s*,\s*"say"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(!m)return;fired.add(at);let t='';try{t=JSON.parse('"'+m[1]+'"')}catch(e){return}if(!t)return;if(!muted&&!f.spec)chunks(t.slice(0,1900)).forEach(c=>voiceFor(c));f.push({t:'early',say:t})});
  sample(messages,{signal:f.ctrl.signal,cache:false,modelTier:'default',onText:({text})=>{f.text=text;sc(text)}})
  .then(r=>{f.raw=(r&&r.text)||f.text;f.text=f.raw;sc(f.raw);if(!f.objs.length)f.err={code:'empty'};f.end()})
@@ -635,9 +635,10 @@ function userMsg(note,extra=[]){const parts=[];if(pending.length){parts.push(pen
 function feedDone(f,id){if(f.aborted||f.err||f.inHist||!sample)return;hist.push({role:'assistant',content:f.raw});f.inHist=true;
  const last=f.objs[f.objs.length-1];
  if(id===runId&&last&&last.t==='check'&&!pending.length){const extra=f.objs.filter(o=>o.t==='step'&&!o._played).flatMap(o=>Array.isArray(o.draw)?o.draw:[]);const m=userMsg(`Learner: "${ACT.got[0]}." ${ACT.got[1]}`,extra);prefetch={m,f:gen([...trim(hist),m],true)}}}
+function applyOutline(o){const ts=(Array.isArray(o.topics)?o.topics:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,10);if(!ts.length||JSON.stringify(ts)===JSON.stringify(outline))return;outline=ts;if(curTopic<0)curTopic=0;renderChips();saveSoon()}
 async function run(feed){let early=null,wipeP=null;const id=++runId;curFeed=feed;setMode('busy');thinking(true);feed.doneP.then(()=>feedDone(feed,id));let close=null;
  for(;;){const o=await feed.next();if(id!==runId)return;if(!o)break;
-  if(o.t==='outline'){const ts=(Array.isArray(o.topics)?o.topics:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,10);if(ts.length){outline=ts;if(curTopic<0)curTopic=0;renderChips();saveSoon()}}
+  if(o.t==='outline')applyOutline(o);
   else if(o.t==='scene'){if((o.clear||needWipe)&&(inkPrims.length||strokes.length)){thinking(false);wipeP=wipe(id)}needWipe=false;curTitle=String(o.title||'Lesson').slice(0,48);
    const tp=Number(o.topic);if(Number.isInteger(tp)&&tp>=0&&tp<outline.length){if(tp>curTopic&&curTopic>=0&&!doneTopics.has(curTopic))celebrate(outline[curTopic]);for(let q=0;q<tp;q++)doneTopics.add(q);curTopic=tp}else if(curTopic<0&&outline.length)curTopic=0;renderChips();glow();saveSoon()}
   else if(o.t==='early'){thinking(false);say(o.say);early={say:o.say,p:speak(o.say,id)}}
