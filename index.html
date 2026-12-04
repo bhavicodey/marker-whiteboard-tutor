@@ -128,6 +128,10 @@ select{padding:0 8px;max-width:150px}option,optgroup{color:#1d2129;background:#f
 .pane{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px 4px 4px;scrollbar-width:thin;animation:panein .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes panein{from{opacity:0;transform:translateX(10px)}}
 .pane .card{background:rgba(255,255,255,.035)}
+.ansf{display:flex;gap:8px;margin:12px 0 10px;padding:6px 6px 6px 16px;border-radius:16px;border:1.5px solid rgba(var(--acc),.55);background:rgba(0,0,0,.22);box-shadow:0 0 0 4px rgba(var(--acc),.08);transition:border-color .2s,box-shadow .2s;animation:rise .35s both}
+.ansf:focus-within{border-color:var(--hl);box-shadow:0 0 0 6px rgba(var(--acc),.16)}
+.ansf input{flex:1;min-width:0;border:0;background:none;color:var(--on);font:500 16px Figtree,sans-serif;outline:0}.ansf input::placeholder{color:var(--mut)}
+.ansgo{width:42px;height:42px;flex:none;border:0;border-radius:12px;background:linear-gradient(135deg,var(--hl),var(--hl2));color:#06201a;display:grid;place-items:center;cursor:pointer;transition:transform .15s}.ansgo:hover{transform:scale(1.06)}.ansgo:active{transform:scale(.94)}.ansgo svg{width:20px;height:20px}
 .empty{display:grid;justify-items:center;text-align:center;gap:6px;padding:26px 14px;color:var(--mut);font-size:14px;line-height:1.45}.empty b{color:var(--on);font-size:15px}.empty.sm{padding:18px 10px}
 .waves{display:flex;gap:5px;height:36px;align-items:center;margin-bottom:4px}.waves i{width:6px;height:10px;border-radius:4px;background:linear-gradient(var(--hl),var(--hl2));animation:eq 1.1s ease-in-out infinite}.waves i:nth-child(2){animation-delay:-.2s}.waves i:nth-child(3){animation-delay:-.4s}.waves i:nth-child(4){animation-delay:-.6s}.waves i:nth-child(5){animation-delay:-.8s}
 .libtop{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;padding:2px 2px 0}.libtop span{color:var(--mut);font-size:12px}
@@ -407,7 +411,7 @@ dialog input,dialog select{height:48px;border-radius:12px;border:1px solid var(-
      <div class="lvl" role="radiogroup" aria-label="Level" id="lvl">Level:</div>
      <div class="lib" id="lib" hidden><div class="libh"><b>Continue learning</b><span id="libNote"></span><button class="linkbtn" type="button" id="libAll">See all</button></div><div id="libList"></div></div>
     </div>
-    <div class="card" id="card" hidden><p class="q" id="cardQ"></p><div class="btns" id="cardB"></div></div>
+    <div class="card" id="card" hidden><p class="q" id="cardQ"></p><form class="ansf" id="ansF" hidden><input id="ansIn" autocomplete="off" enterkeyhint="send" aria-label="Your answer" placeholder="Type your answer…"><button class="ansgo" type="submit" aria-label="Send answer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><div class="btns" id="cardB"></div></div>
     <div class="empty" id="nowEmpty" hidden><div class="waves"><i></i><i></i><i></i><i></i><i></i></div><b id="emptyT">Marker is teaching</b><span>Ask anything below and it'll stop to answer. Press <kbd>Space</kbd> to pause.</span></div>
    </div>
    <div class="pane" data-pane="plan" id="planView" hidden><div class="pbar"><i id="planBar"></i></div><nav id="chips" aria-label="Lesson topics and boards"></nav><div class="empty sm" id="planEmpty"><b>No lesson yet</b><span>Pick a topic and the full plan shows up here.</span></div></div>
@@ -488,7 +492,7 @@ Each reply is ONE short scene:
 1. {"t":"scene","title":"Bring down and multiply","clear":true}
 2. Two to five steps: {"t":"step","say":"...","draw":[ ...ops... ]}
 3. Exactly one closing line, one of:
- {"t":"check","q":"..."}  an understanding check. Vary it: "Does that make sense?", or ask them to predict the next move, or explain why in their own words.
+ {"t":"check","q":"..."}  an understanding check. Usually make it a short question they can actually answer in a few words (predict the next move, give a number, explain why in one sentence); sometimes just "Does that make sense?". The learner sees an answer box plus "Skip, keep going". When their next message is an answer, start by reacting to it: say if it is right, gently fix it if not, then continue.
  {"t":"practice","q":"spoken instructions","task":"short written task","answer":"full correct answer with key steps","area":[x,y,w,h]}  the learner handwrites the answer on the board inside area. Leave that rectangle EMPTY (the app draws a dashed box). Write the task on the board too, just above the area.
  {"t":"end","say":"wrap-up"}  only when the topic is fully taught and practised.
 
@@ -543,8 +547,8 @@ const ACT={
  another:['Another one like this','Give another practice problem of the same kind with new numbers. Clear the board first.'],
  quiz:['Quiz me','Run a quick quiz over everything so far, one question at a time, starting now with a practice line.'],
  deeper:['Go deeper','Teach a more advanced extension of this topic.']};
-const LBL={check:'Check my work',newtopic:'New topic',retry:'Try again',nexttopic:'Next topic →'};let pendingTopic='';
-const PH={welcome:'Try “teach me synthetic division” or “the fall of Rome”',busy:'Ask a question anytime and I’ll stop to answer',check:'Or answer in your own words…',practice:'Draw your answer on the board, or type it here',grading:'Checking your work…'};
+const LBL={got:'Skip, keep going',check:'Check my work',newtopic:'New topic',retry:'Try again',nexttopic:'Next topic →'};let pendingTopic='';
+const PH={welcome:'Try “teach me synthetic division” or “the fall of Rome”',busy:'Ask a question anytime and I’ll stop to answer',check:'Or ask Marker anything…',practice:'Or ask Marker anything…',grading:'Checking your work…'};
 const SUGG=[['Math','#ffd23f','Teach me synthetic division'],['History','#ff8a65','The fall of the Roman Empire'],['Science','#6be3a0','How photosynthesis works'],['History','#ff8a65','Causes of World War I'],['Math','#ffd23f','The Pythagorean theorem'],['Biology','#7fb2ff','How the heart pumps blood']];
 const DEMO=[{t:'outline',topics:['What synthetic division is','Setting up the bracket','Multiply and add','Reading the answer']},{t:'scene',title:'Synthetic division',clear:true,topic:0},
 {t:'step',say:'Synthetic division is a speedy shortcut for dividing a polynomial by x minus a number. Let’s divide x cubed minus two x squared minus five x plus six, by x minus three.',draw:[{op:'text',x:40,y:72,s:'Synthetic division',size:48,c:'blue',bold:true},{op:'underline',x1:40,x2:410,y:90,c:'blue'},{op:'text',x:40,y:152,s:'(x³ − 2x² − 5x + 6) ÷ (x − 3)',size:38}]},
@@ -817,6 +821,7 @@ function quickCommand(text){const t=text.toLowerCase().replace(/[^a-z' ]/g,' ').
  if(mode==='check'&&/^(no|nope|not really|i'?m confused|i don'?t (get|understand)( it)?|confused|huh|what)$/.test(t)){act('other');return true}
  if(/\b(slow down|slower|too fast)\b/.test(t)&&mode!=='welcome'){act('slower');return true}
  return false}
+$('#ansF').addEventListener('submit',e=>{e.preventDefault();const t=$('#ansIn').value.trim();if(!t){$('#ansIn').focus();return}$('#ansIn').value='';$('#ansF').hidden=true;gainXP(1,$('#ansF'));respond(t,'free')});
 function act(k){if(k==='got'||k==='next')gainXP(2,$('#cardB'));if(k==='nexttopic')return nextTopic();if(k==='check')return grade();if(k==='newtopic')return newTopic();if(k==='retry')return retryFn&&retryFn();respond(ACT[k][0],k)}
 
 /* ---------- checking the learner's work ---------- */
@@ -845,7 +850,8 @@ function setMode(m,o={}){const was=mode;mode=m;const wc=$('#welcomeCard');wc.hid
  else if(m==='error'){q=o.msg;bs=['retry']}
  const cd=$('#card');cd.hidden=!q;$('#cardQ').textContent=q||'';if(q){cd.classList.remove('enter','ok','retry');void cd.offsetWidth;cd.classList.add('enter');if(m==='after'&&o.ok)cd.classList.add('ok');if(o.retry)cd.classList.add('retry')}const B=$('#cardB');B.innerHTML='';
  $('.tutor').dataset.s=m==='busy'?'busy':m==='grading'?'think':['check','practice','after'].includes(m)?'you':'';if(q||m==='welcome')showPane('now');nowState();
- bs.forEach((k,i)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(i===0?' pri':'');b.textContent=k==='check'&&o.retry?'Check again':(LBL[k]||ACT[k][0]);b.onclick=()=>act(k);B.append(b)});
+ const af=$('#ansF'),ai=$('#ansIn');af.hidden=!(m==='check'||m==='practice');if(!af.hidden){ai.value='';ai.placeholder=m==='practice'?'Type your answer (or draw it on the board)…':'Type your answer…';if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>{if(!af.hidden&&document.activeElement!==$('#inp'))ai.focus({preventScroll:true})},350)}
+ bs.forEach((k,i)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(i===0&&af.hidden?' pri':'');b.textContent=k==='check'&&o.retry?'Check again':(LBL[k]||ACT[k][0]);b.onclick=()=>act(k);B.append(b)});
  $('#inp').placeholder=PH[m]||'Ask anything…';updTray()}
 function renderChips(){const el=$('#chips');el.innerHTML='';const live=curTitle&&mode!=='welcome';
  const mkSub=(label,on,fn,title)=>{const b=document.createElement('button');b.type='button';b.className='sub'+(on?' on':'');b.textContent=label;b.title=title;b.onclick=fn;return b};
