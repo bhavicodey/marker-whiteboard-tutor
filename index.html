@@ -458,11 +458,9 @@ dialog input,dialog select{height:48px;border-radius:12px;border:1px solid var(-
 </form></dialog>
 <dialog id="settings"><form method="dialog">
  <h2>Settings</h2>
- <label>Claude API key<input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
- <p class="fine">Saved only in this browser and sent only to api.anthropic.com. Create one at console.anthropic.com. Usage is billed to your Anthropic account.</p>
  <label>Speaking speed<select id="rate"><option value="0.85">Slower (0.85×)</option><option value="1" selected>Normal (1×)</option><option value="1.15">Faster (1.15×)</option><option value="1.3">Fastest (1.3×)</option></select></label>
- <label>Model<select id="modelIn"><option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, recommended)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (smarter, a bit slower)</option><option value="claude-opus-5-5">Claude Opus 5.5 (smartest, slowest)</option></select></label>
- <div class="btns"><button class="btn pri" value="save">Save</button><button class="btn" value="cancel">Cancel</button><button class="btn" type="button" id="forgetKey">Forget key</button></div>
+ <label>Tutor brain<select id="modelIn"><option value="gemini-3.5-flash">Gemini 3.5 Flash (smart, recommended)</option><option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite (fastest)</option></select></label><input id="keyIn" type="hidden">
+ <div class="btns"><button class="btn pri" value="save">Save</button><button class="btn" value="cancel">Cancel</button></div>
 </form></dialog>
 <script>
 {
@@ -752,7 +750,7 @@ async function closeScene(o,id){await restPen(id);if(id!==runId)return;if(!o)o={
  else if(o.t==='end'){setMode('end');burst();doneTopics=new Set(outline.map((_,i)=>i));renderChips();saveSoon();const s=String(o.say||'That’s the whole topic. Nice work!');say(s);await speak(s,id);if(id===runId)autoListen(true)}
  else{const s=String(o.q||'Does that make sense?');setMode('check',{q:s});say(s);logChat('ai',s);await speak(s,id);if(id===runId)autoListen(true)}}
 function fail(e,fn){const c=e&&e.code;retryFn=()=>{retryFn=null;fn()};
- const msg=c==='auth'?(SERVER_URL?'The lesson server refused the request. Check its setup.':'Your API key was rejected. Open Settings and check it.'):c==='nokey'?'Add your Claude API key in Settings to start live lessons.':c==='rate_limited'?'I’m getting a lot of requests. Give it a few seconds, then try again.':c==='not_granted'?'Marker needs your permission to ask Claude. Tap Try again to allow it.':'I lost my train of thought and couldn’t reach Claude. Try again?';
+ const msg=c==='auth'?(SERVER_URL?'The lesson server refused the request. Check its setup.':'Your API key was rejected. Open Settings and check it.'):c==='nokey'?'Add your Claude API key in Settings to start live lessons.':c==='rate_limited'?'Marker is really busy right now. Give it a minute, then try again.':c==='not_granted'?'Marker needs your permission to continue. Tap Try again.':'I lost my train of thought and couldn’t reach the lesson server. Try again?';
  thinking(false);setMode('error',{msg});say(msg);restPen(runId)}
 function killPrefetch(){if(prefetch){prefetch.f.aborted=true;safe(()=>prefetch.f.ctrl.abort());prefetch=null}}
 function killFeed(){if(curFeed&&!curFeed.done){curFeed.aborted=true;safe(()=>curFeed.ctrl.abort())}}
@@ -1127,11 +1125,11 @@ SUGG.forEach(([cat,c,s],i)=>{const b=document.createElement('button');b.type='bu
 /* ---------- start ---------- */
 setTool('black');setMode('welcome');fit();
 document.fonts.load('400 40px Kalam').then(()=>document.fonts.load('700 40px Kalam')).catch(()=>{}).then(()=>{fit();welcome()});
-/* ---------- Claude API ---------- */
+/* ---------- Lesson server (Gemini, via the Cloudflare Worker) ---------- */
 // Lesson server URL (your Cloudflare Worker). When set, visitors need no key of their own.
 const SERVER_URL='https://marker-lessons.marker-tutor.workers.dev';
-let apiKey='',model='claude-haiku-5-5';
-try{apiKey=localStorage.getItem('marker.key')||'';model=localStorage.getItem('marker.model')||model}catch(e){}
+let apiKey='',model='gemini-3.5-flash';
+try{localStorage.removeItem('marker.key');const m=localStorage.getItem('marker.model')||'';if(/^gemini-/.test(m))model=m}catch(e){}
 async function b64(blob){const a=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)}
 async function claudeCall(input,opts={}){
  const msgs=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content}));
@@ -1146,10 +1144,9 @@ async function claudeCall(input,opts={}){
  return{text}}
 function openSettings(){$('#keyIn').value=apiKey;$('#modelIn').value=model;safe(()=>$('#settings').showModal())}
 $('#setBtn').onclick=openSettings;
-$('#forgetKey').onclick=()=>{apiKey='';sample=SERVER_URL?claudeCall:null;$('#keyIn').value='';try{localStorage.removeItem('marker.key')}catch(e){}updFine()};
 $('#settings').addEventListener('close',()=>{const d=$('#settings');if(d.returnValue==='save'){apiKey=$('#keyIn').value.trim();model=$('#modelIn').value;try{localStorage.setItem('marker.key',apiKey);localStorage.setItem('marker.model',model)}catch(e){}sample=(SERVER_URL||apiKey)?claudeCall:null;updFine();}
  d.returnValue='';const t=pendingTopic;pendingTopic='';if(t){if(sample)start(t);else start({demo:1})}});
-function updFine(){$('#fine').textContent=sample?'Lessons are generated live by Claude and can make mistakes. Draw on the board anytime with the markers in the tray.':'Add your Claude API key in Settings (the gear, top right) for live lessons. Without one, a built-in synthetic division sample plays.'}
+function updFine(){$('#fine').textContent=sample?'Lessons are generated live by AI and can make mistakes. Draw on the board anytime with the markers in the tray.':'Add your Claude API key in Settings (the gear, top right) for live lessons. Without one, a built-in synthetic division sample plays.'}
 
 /* ---------- browser voice + speech recognition ---------- */
 function loadVoices(){const sel=$('#voice'),cur=sel.value;sel.innerHTML='';
