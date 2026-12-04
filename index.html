@@ -693,13 +693,20 @@ function fxTick(){fxc.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.
  if(parts.length)requestAnimationFrame(fxTick);else{fxOn=false;fxc.clearRect(0,0,fx.width,fx.height)}}
 const AURA=[['apollo','Apollo (energetic)'],['thalia','Thalia (bright)'],['orion','Orion (bold)'],['luna','Luna (friendly)'],['athena','Athena (smooth)'],['helena','Helena (warm)'],['arcas','Arcas (calm)'],['zeus','Zeus (deep)']];
 let curAudio=null;const ttsCache=new Map();
-let voiceOut=false;
+let voiceOut=false,ttsStop=new AbortController();
+try{if(localStorage.getItem('marker.voiceOutDay')===new Date().toISOString().slice(0,10))voiceOut=true}catch(e){}
 const natural=()=>!!SERVER_URL&&!voiceOut&&$('#voice').value.startsWith('aura:');
 function bestBrowserVoice(){if(!synth)return null;const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));return vs.find(v=>/natural|online/i.test(v.name))||vs.find(v=>/google us english/i.test(v.name))||vs.find(v=>/samantha|aria|jenny|guy|ava/i.test(v.name))||null}
-function voiceGone(){if(voiceOut)return;voiceOut=true;toast('Natural voices are used up for today, so Marker is using your browser’s voice for now.')}
+function unlockAudio(){if(unlockAudio.done)return;unlockAudio.done=1;try{if(synth){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch(e){}try{const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');a.volume=0;a.play().catch(()=>{})}catch(e){}}
+['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+function voiceGone(){if(voiceOut)return;voiceOut=true;try{ttsStop.abort()}catch(e){}ttsCache.clear();try{localStorage.setItem('marker.voiceOutDay',new Date().toISOString().slice(0,10))}catch(e){}toast('Natural voices are used up for today, so Marker is using your browser’s voice for now.')}
 function voiceFor(text){if(!natural())return Promise.resolve(null);text=String(text||'').slice(0,1900);const k=$('#voice').value+'|'+text;
  if(!ttsCache.has(k)){if(ttsCache.size>60)ttsCache.delete(ttsCache.keys().next().value);
-  ttsCache.set(k,fetch(SERVER_URL+'/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text.slice(0,1200),voice:$('#voice').value.slice(5)}),signal:AbortSignal.timeout?AbortSignal.timeout(3500):undefined}).then(r=>{if(r.status===429||/wav/i.test(r.headers.get('content-type')||'')){voiceGone();return null}return r.ok?r.blob():null}).then(b=>b&&b.size>200?b:null).catch(e=>{if(e&&e.name==='TimeoutError')voiceGone();return null}))}
+  const c=new AbortController();let slow=false;const tm=setTimeout(()=>{slow=true;c.abort()},3500);const stop=()=>c.abort();ttsStop.signal.addEventListener('abort',stop);
+  ttsCache.set(k,fetch(SERVER_URL+'/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text.slice(0,1200),voice:$('#voice').value.slice(5)}),signal:c.signal})
+   .then(r=>{if(r.status===429||/wav/i.test(r.headers.get('content-type')||'')){voiceGone();return null}return r.ok?r.blob():null})
+   .then(b=>b&&b.size>200?b:null).catch(()=>{if(slow)voiceGone();return null})
+   .finally(()=>{clearTimeout(tm);ttsStop.signal.removeEventListener('abort',stop)}))}
  return ttsCache.get(k)}
 function playBlob(b){return new Promise(res=>{const a=new Audio(URL.createObjectURL(b));curAudio=a;a.playbackRate=rate;
  const done=()=>{if(a._fin)return;a._fin=1;eqOn(false);if(curAudio===a)curAudio=null;URL.revokeObjectURL(a.src);res()};
