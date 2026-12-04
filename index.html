@@ -647,7 +647,7 @@ async function moveTo(x,y,r,dur,id){pen.rest=false;penEl.classList.remove('away'
 function restPos(){const b=board.getBoundingClientRect(),s=$('#rest').getBoundingClientRect();return{x:(s.left-b.left+10)/scale,y:(s.top+s.height/2-b.top)/scale,ok:s.width>=132*ps*.95}}
 async function restPen(id){const p=restPos();await moveTo(p.x,p.y,90,.55,id);pen.rest=true;penEl.classList.toggle('away',!p.ok)}
 function commit(P){P.forEach(p=>{if(view===null)drawPrim(g.ink,p);inkPrims.push(p)})}
-async function animate(P,sp,id){for(let i=0;i<P.length;i++){const p=P[i];if(id!==runId){commit(P.slice(i));return}
+async function animate(P,sp,id){for(let i=0;i<P.length;i++){const p=P[i];if(id!==runId){if(!P.drop)commit(P.slice(i));wipeCtx(g.live);return}
  penEl.style.setProperty('--cap',p.hl?COL.yellow:p.col);const s=startPt(p),d=Math.hypot(s[0]-pen.x,s[1]-pen.y);
  if(d>3||Math.abs(pen.r-WR)>1)await moveTo(s[0],s[1],WR,Math.min(.7,.07+d/1900)/Math.sqrt(sp),id);
  await frames(p.dur/sp,t=>{wipeCtx(g.live);const tip=drawPrim(g.live,p,t);if(t<1&&!p.hl)sparkle(tip[0],tip[1],p.col);penAt(tip[0],tip[1],WR,p.k==='t'&&t<1?Math.sin(performance.now()/38)*p.size*.14:0)},id);
@@ -857,7 +857,7 @@ function viewBoard(i){if(i===null){if(view===null)return;view=null;board.classLi
  else{if(view===null){wasPaused=paused;setPaused(true)}view=i;board.classList.add('viewing');$('#viewT').textContent=`Board ${i+1} of ${boards.length+(curTitle?1:0)}: ${boards[i].title}`;$('#vbar').hidden=false;redraw()}renderChips()}
 async function welcome(){const id=runId;say('Type a topic or tap the mic and say it. I’ll teach it out loud on this board and keep checking that it clicks.');needWipe=true;
  const P=[...compile({op:'text',x:500,y:250,s:'What do you want to learn?',size:60,c:'blue',align:'center',bold:true}),...compile({op:'path',pts:[[250,285],[420,279],[580,285],[750,277]],c:'red'}),...compile({op:'text',x:500,y:362,s:'math · history · science · anything',size:30,c:'gray',align:'center'})];
- await animate(P,1.25,id);if(id===runId)restPen(id)}
+ P.drop=true;await animate(P,1.25,id);if(id===runId)restPen(id)}
 function newTopic(){runId++;hush();killPrefetch();killFeed();if(view!==null)viewBoard(null);setPaused(false);thinking(false);
  hist=[];boards=[];pending=[];practice=null;curTitle='';lessonId='';chatLog=[];$('#chatView').innerHTML='';$('#chatView').append(chatEmptyEl);$('#chatEmpty').hidden=false;$('#youSaid').hidden=true;loadLib();outline=[];curTopic=-1;doneTopics=new Set();inkPrims=[];strokes=[];boardOps=[];ghostPrims=[];lastArea='';redraw();$('#topic').textContent='';setMode('welcome');renderChips();welcome()}
 
