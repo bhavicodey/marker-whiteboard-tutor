@@ -24,7 +24,7 @@ To run your own copy: deploy `worker/worker.js` as a Cloudflare Worker, add your
 
 ## Running it
 
-- **Hosted:** this repo is set up for GitHub Pages, so the app is served from the repo's Pages URL.
+- **Hosted:** https://marker-tutor.pages.dev (Cloudflare Pages, deployed from this repo's `main` branch). The old GitHub Pages address redirects there.
 - **Locally:** run `python3 -m http.server` in this folder and open http://localhost:8000. Opening the file directly also works, but the microphone needs `http://localhost` or `https://`.
 
 ## Models

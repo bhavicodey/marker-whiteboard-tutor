@@ -5,7 +5,7 @@
 // POST /auth/logout   -> end the session
 // GET/PUT/DELETE /topics[/id] -> saved topics for the signed-in user (KV binding: STORE)
 
-const ALLOWED_ORIGINS = ['https://bhavicodey.github.io'];
+const ALLOWED_ORIGINS = ['https://marker-tutor.pages.dev'];
 const GOOGLE_CLIENT_ID = '383168059232-kbmkk7tspd4m2s91qcb1obpo7604k581.apps.googleusercontent.com';
 const MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'];
 const VOICES = ['apollo', 'thalia', 'orion', 'luna', 'athena', 'helena', 'arcas', 'zeus'];
@@ -75,7 +75,7 @@ export default {
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
     const path = new URL(req.url).pathname;
 
-    if (path === '/auth/google' || path === '/auth/logout' || path.startsWith('/topics')) {
+    if (path === '/auth/google' || path === '/auth/logout' || path === '/auth/account' || path.startsWith('/topics')) {
       if (!env.STORE) return fail(500, 'The KV binding (STORE) is not set.', origin);
       if (limited('acct:' + ip, 60)) return fail(429, 'Too many requests.', origin);
       if (path === '/auth/google' && req.method === 'POST') {
@@ -92,6 +92,14 @@ export default {
       const uid = await whoIs(req, env);
       if (!uid) return fail(401, 'Please sign in again.', origin);
       if (path === '/auth/logout' && req.method === 'POST') {
+        const m = (req.headers.get('Authorization') || '').match(/^Bearer (.+)$/);
+        if (m) await env.STORE.delete('s:' + m[1]);
+        return new Response(null, { status: 204, headers: cors(origin) });
+      }
+      if (path === '/auth/account' && req.method === 'DELETE') {
+        let cur;
+        do { cur = await env.STORE.list({ prefix: 't:' + uid + ':', cursor: cur && cur.cursor }); for (const k of cur.keys) await env.STORE.delete(k.name); } while (!cur.list_complete);
+        await env.STORE.delete('u:' + uid);
         const m = (req.headers.get('Authorization') || '').match(/^Bearer (.+)$/);
         if (m) await env.STORE.delete('s:' + m[1]);
         return new Response(null, { status: 204, headers: cors(origin) });

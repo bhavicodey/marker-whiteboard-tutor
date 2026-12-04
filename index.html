@@ -252,6 +252,7 @@ kbd{font:600 11px Figtree,sans-serif;padding:1px 6px;border-radius:5px;backgroun
 .tagp{display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(var(--acc),.15);color:var(--hl);margin-bottom:4px}
 .ochips{display:flex;flex-wrap:wrap;gap:5px}.ochips span{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--mut)}.ochips span.d{color:var(--hl)}
 .lc-act{display:flex;gap:8px;align-items:center}.lc-act .btn{flex:1}.lc-act .x{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--mut);cursor:pointer}.lc-act .x:hover{color:var(--bad);border-color:rgba(255,122,99,.5)}
+.btn.danger{color:#ff9b88;border-color:rgba(255,122,99,.4)}.btn.danger:hover{background:rgba(255,122,99,.12)}
 .saveln{width:30px;height:30px;border-radius:9px;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer;margin-left:auto;transition:all .2s}
 .saveln:hover{background:var(--panel2);color:var(--hl)}.saveln svg{width:16px;height:16px}.saveln.done{color:var(--hl);animation:pop .4s}
 .who .stats{margin-left:4px}
@@ -445,7 +446,7 @@ dialog input,dialog select{height:48px;border-radius:12px;border:1px solid var(-
  <h2 id="acctH">Save your progress</h2>
  <p class="fine" id="acctP" style="margin:0 0 14px">Sign in to keep every topic you study, see how far you got, and pick up on any device.</p>
  <div id="gsiBtn"></div>
- <div class="btns" style="margin-top:14px"><button class="btn" id="signOut" type="button" hidden>Sign out</button><button class="btn" value="close">Close</button></div>
+ <div class="btns" style="margin-top:14px"><button class="btn" id="signOut" type="button" hidden>Sign out</button><button class="btn danger" id="delAcct" type="button" hidden>Delete my account</button><button class="btn" value="close">Close</button></div>
 </form></dialog>
 <dialog id="modeDlg"><form method="dialog">
  <h2>How do you want to learn?</h2>
@@ -1059,7 +1060,8 @@ async function onCredential(r){try{const res=await fetch(SERVER_URL+'/auth/googl
   safe(()=>$('#acctDlg').close());acctUI();loadLib();pullDump();syncDumpSoon();toast(`Signed in as ${user.email||user.name}. Your topics now save to your account.`);if(lessonId)saveSoon()}
  catch(e){toast(String(e.message||e))}}
 $('#acctBtn').onclick=async()=>{const signed=!!user;$('#acctH').textContent=signed?(user.name||'Your account'):'Save your progress';$('#acctP').textContent=signed?`Signed in as ${user.email||''}. Your topics save to your account automatically.`:'Sign in to keep every topic you study, see how far you got, and pick up on any device.';
- $('#signOut').hidden=!signed;$('#gsiBtn').hidden=signed;safe(()=>$('#acctDlg').showModal());if(!signed){try{await loadGsi();$('#gsiBtn').innerHTML='';google.accounts.id.renderButton($('#gsiBtn'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:300})}catch(e){toast('Google sign-in could not load. Check your connection and try again.')}}};
+ $('#signOut').hidden=!signed;$('#delAcct').hidden=!signed;$('#delAcct').textContent='Delete my account';delArm=0;$('#gsiBtn').hidden=signed;safe(()=>$('#acctDlg').showModal());if(!signed){try{await loadGsi();$('#gsiBtn').innerHTML='';google.accounts.id.renderButton($('#gsiBtn'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:300})}catch(e){toast('Google sign-in could not load. Check your connection and try again.')}}};
+let delArm=0;$('#delAcct').onclick=async()=>{const b=$('#delAcct');if(!delArm){delArm=1;b.textContent='Tap again to delete everything';setTimeout(()=>{if(delArm===1){delArm=0;b.textContent='Delete my account'}},5000);return}delArm=2;b.disabled=true;b.textContent='Deleting…';try{await api('/auth/account',{method:'DELETE'});safe(()=>google.accounts.id.disableAutoSelect());signedOut();safe(()=>$('#acctDlg').close());toast('Your account and everything saved to it are deleted.')}catch(e){toast('Could not delete right now. Try again in a moment.')}b.disabled=false;delArm=0};
 $('#signOut').onclick=async()=>{try{await api('/auth/logout',{method:'POST'})}catch(e){}safe(()=>google.accounts.id.disableAutoSelect());signedOut();safe(()=>$('#acctDlg').close());toast('Signed out.')};
 /* ---------- learner drawing ---------- */
 const TOOLS=['black','blue','red','green'];let tool='black',drawing=null;
@@ -1127,7 +1129,7 @@ setTool('black');setMode('welcome');fit();
 document.fonts.load('400 40px Kalam').then(()=>document.fonts.load('700 40px Kalam')).catch(()=>{}).then(()=>{fit();welcome()});
 /* ---------- Claude API ---------- */
 // Lesson server URL (your Cloudflare Worker). When set, visitors need no key of their own.
-const SERVER_URL='https://marker-lessons.bhavishyaavignesh.workers.dev';
+const SERVER_URL='https://marker-lessons.marker-tutor.workers.dev';
 let apiKey='',model='claude-haiku-5-5';
 try{apiKey=localStorage.getItem('marker.key')||'';model=localStorage.getItem('marker.model')||model}catch(e){}
 async function b64(blob){const a=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)}
