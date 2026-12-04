@@ -740,7 +740,7 @@ async function run(feed){let early=null,wipeP=null;const id=++runId;curFeed=feed
   else if(o.t==='step'){thinking(false);if(wipeP){await wipeP;wipeP=null;if(id!==runId)return}o._played=1;const e=early&&early.say===String(o.say||'')?early.p:null;early=null;await playStep(o,id,e);if(id!==runId)return;if(!feed.q.length&&!feed.done)thinking(true)}
   else if(o.t==='check'||o.t==='practice'||o.t==='end')close=o}
  thinking(false);if(wipeP){await wipeP;if(id!==runId)return}if(feed.err&&!close)return fail(feed.err,()=>run(gen(trim(hist))));await closeScene(close,id)}
-async function playStep(o,id,started){const P=[];(Array.isArray(o.draw)?o.draw:[]).slice(0,48).forEach(op=>{const p=compile(op);if(p.length){P.push(...p);boardOps.push({op,bb:bbox(p)})}});
+async function playStep(o,id,started){const P=[];(Array.isArray(o.draw)?o.draw:[]).slice(0,48).forEach(op=>{if(!op||typeof op!=='object')return;if(Array.isArray(op.pts))op.pts=op.pts.filter(q=>Array.isArray(q)&&q.length>=2&&isFinite(q[0])&&isFinite(q[1]));let p=[];try{p=compile(op).filter(q=>q&&isFinite(q.dur))}catch(e){p=[]}if(p.length){P.push(...p);try{boardOps.push({op,bb:bbox(p)})}catch(e){}}});
  const s=String(o.say||'');if(s&&!started)say(s);if(s)logChat('ai',s);const nat=P.reduce((a,p)=>a+p.dur+.12,0),est=estSec(s)*(started?.6:.88)*(muted?.7:1),sp=est?clamp(nat/est,.8,4):1.4;
  await Promise.all([started||speak(s,id),animate(P,sp,id)])}
 async function closeScene(o,id){await restPen(id);if(id!==runId)return;if(!o)o={t:'check',q:'Does that make sense so far?'};
@@ -1164,7 +1164,7 @@ function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
    rec.onstart=()=>h.s({state:'listening'});rec.onend=()=>h.s({state:'idle'});rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')$('#mic').hidden=true};
    rec.start();return Promise.resolve()},
   stop(){safe(()=>rec&&rec.stop());return Promise.resolve()}}}
-sample=(SERVER_URL||apiKey)?claudeCall:null;canSee=true;if(SERVER_URL){$('#keyIn').closest('label').hidden=true;$('#keyIn').closest('label').nextElementSibling.hidden=true;$('#forgetKey').hidden=true}dict=makeDict();
+sample=(SERVER_URL||apiKey)?claudeCall:null;canSee=true;dict=makeDict();
 loadVoices();if(synth)synth.onvoiceschanged=loadVoices;{let mm='';try{mm=localStorage.getItem('marker.mode')||''}catch(e){}setVoiceMode(mm!=='text',false)}
 if(dict){$('#mic').hidden=false;
  let quietT=0;const quiet=()=>{clearTimeout(quietT);quietT=setTimeout(()=>{if(listening&&$('#inp').value.trim())safe(()=>dict.stop())},850)};
