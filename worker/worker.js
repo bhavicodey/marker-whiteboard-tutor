@@ -1,6 +1,6 @@
 // Marker lesson server (Cloudflare Worker). Free to run: lessons use the Gemini API free tier.
 // POST /              -> lessons (GEMINI_API_KEY secret), streamed back in the format the app reads
-// POST /tts           -> natural voice audio (Workers AI binding: AI, then Gemini speech as a backup)
+// POST /tts           -> natural voice audio (Workers AI binding: AI); the app uses the browser voice when it's out
 // POST /auth/google   -> sign in with a Google ID token, returns a session
 // POST /auth/logout, DELETE /auth/account -> end the session / erase the account
 // GET/PUT/DELETE /topics[/id] -> saved topics for the signed-in user (KV binding: STORE)
@@ -9,7 +9,6 @@ const ALLOWED_ORIGINS = ['https://marker-tutor.pages.dev'];
 const GOOGLE_CLIENT_ID = '383168059232-kbmkk7tspd4m2s91qcb1obpo7604k581.apps.googleusercontent.com';
 const MODELS = ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
-const GVOICE = { apollo: 'Puck', orion: 'Orus', arcas: 'Charon', zeus: 'Fenrir', thalia: 'Kore', luna: 'Aoede', athena: 'Leda', helena: 'Zephyr' };
 const VOICES = ['apollo', 'thalia', 'orion', 'luna', 'athena', 'helena', 'arcas', 'zeus'];
 const MAX_TOKENS = 4096;
 const PER_MINUTE = 20;
@@ -84,25 +83,6 @@ function toGemini(messages) {
     if (last && last.role === role) last.parts.push(...parts); else out.push({ role, parts });
   }
   return out;
-}
-function wav(b64, rate) {
-  const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  const buf = new ArrayBuffer(44 + pcm.length), v = new DataView(buf);
-  const w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-  w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, pcm.length, true);
-  new Uint8Array(buf, 44).set(pcm);
-  return buf;
-}
-async function geminiVoice(env, text, voice) {
-  const r = await fetch(GEMINI + 'gemini-3.1-flash-tts-preview:generateContent', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify({ contents: [{ parts: [{ text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: GVOICE[voice] || 'Puck' } } } } }) });
-  if (!r.ok) return null;
-  const j = await r.json();
-  const part = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-  const d = part.find(x => x.inlineData && x.inlineData.data);
-  if (!d) return null;
-  const m = /rate=(\d+)/.exec(d.inlineData.mimeType || '');
-  return wav(d.inlineData.data, m ? Number(m[1]) : 24000);
 }
 function sseFromGemini(upstream, origin) {
   const { readable, writable } = new TransformStream();
@@ -217,11 +197,6 @@ export default {
       const h = new Headers(cors(origin));
       h.set('cache-control', 'no-store');
       if (audio && (audio.status || 200) < 300) { h.set('content-type', 'audio/mpeg'); return new Response(audio.body, { status: 200, headers: h }); }
-      if (env.GEMINI_API_KEY) {
-        let g = null;
-        try { g = await geminiVoice(env, text, speaker); } catch { g = null; }
-        if (g) { h.set('content-type', 'audio/wav'); return new Response(g, { status: 200, headers: h }); }
-      }
       return fail(429, 'Natural voices are used up for today.', origin);
     }
 
