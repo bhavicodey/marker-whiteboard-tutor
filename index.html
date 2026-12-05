@@ -670,11 +670,11 @@ let ackP=Promise.resolve(),lastSpoken='';
 function warmAcks(){if(natural()&&!muted)Object.values(ACKS).forEach(t=>voiceFor(t))}
 let ackTimer=0;
 function ack(k){if(muted||!natural()||!ACKS[k])return;clearTimeout(ackTimer);ackP=Promise.resolve();ackTimer=setTimeout(()=>{ackTimer=0;ackP=voiceFor(ACKS[k]).then(b=>b&&!muted?playBlob(b):null).catch(()=>{})},750)}
-async function speak(text,id){text=String(text||'').slice(0,1900);if(!text)return;lastSpoken=text;
+async function speak(text,id,onStart){text=String(text||'').slice(0,1900);let fired=false;const go=()=>{if(!fired){fired=true;try{onStart&&onStart()}catch(e){}}};if(!text){go();return}lastSpoken=text;
  if(!muted&&natural()){if(ackTimer){clearTimeout(ackTimer);ackTimer=0}await ackP;if(id!==runId)return;const cs=chunks(text),ps=cs.map(c=>voiceFor(c));let k=0;
-  for(;k<cs.length;k++){const b=await ps[k];if(id!==runId)return;if(!b)break;await playBlob(b);if(id!==runId)return}
+  for(;k<cs.length;k++){const b=await ps[k];if(id!==runId)return;if(!b)break;go();await playBlob(b);if(id!==runId)return}
   if(k>=cs.length)return;text=cs.slice(k).join(' ')}
- try{if(!muted&&tts)await tts.speak(text,{voice:$('#voice').value,rate});
+ go();try{if(!muted&&tts)await tts.speak(text,{voice:$('#voice').value,rate});
   else if(!muted&&synth){await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.rate=rate;u.voice=synth.getVoices().find(v=>v.name===$('#voice').value)||bestBrowserVoice();u.onend=u.onerror=r;synth.cancel();synth.speak(u);eqOn(true);setTimeout(r,(estSec(text)*2+6)*1000)});eqOn(false)}
   else await frames(estSec(text)*(muted?.62:.9),()=>{},id)}
  catch(e){if(e&&e.code==='not_granted'){tts=null;$('#voice').hidden=true}else if(id===runId&&e&&e.code==='rate_limited')await frames(estSec(text)*.8,()=>{},id)}}
@@ -703,13 +703,14 @@ const natural=()=>!!SERVER_URL&&!voiceOut&&$('#voice').value.startsWith('aura:')
 function bestBrowserVoice(){if(!synth)return null;const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));return vs.find(v=>/natural|online/i.test(v.name))||vs.find(v=>/google us english/i.test(v.name))||vs.find(v=>/samantha|aria|jenny|guy|ava/i.test(v.name))||null}
 function unlockAudio(){if(unlockAudio.done)return;unlockAudio.done=1;try{if(synth){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch(e){}try{const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');a.volume=0;a.play().catch(()=>{})}catch(e){}}
 ['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
-function voiceGone(){if(voiceOut)return;voiceOut=true;try{ttsStop.abort()}catch(e){}ttsCache.clear();try{localStorage.setItem('marker.voiceOutDay',new Date().toISOString().slice(0,10))}catch(e){}toast('Natural voices are used up for today, so Marker is using your browser’s voice for now.')}
+let slowN=0;
+function voiceGone(remember){if(voiceOut)return;voiceOut=true;try{ttsStop.abort()}catch(e){}ttsCache.clear();if(remember)try{localStorage.setItem('marker.voiceOutDay',new Date().toISOString().slice(0,10))}catch(e){}toast('Natural voices are used up for today, so Marker is using your browser’s voice for now.')}
 function voiceFor(text){if(!natural())return Promise.resolve(null);text=String(text||'').slice(0,1900);const k=$('#voice').value+'|'+text;
  if(!ttsCache.has(k)){if(ttsCache.size>60)ttsCache.delete(ttsCache.keys().next().value);
-  const c=new AbortController();let slow=false;const tm=setTimeout(()=>{slow=true;c.abort()},3500);const stop=()=>c.abort();ttsStop.signal.addEventListener('abort',stop);
+  const c=new AbortController();let slow=false;const tm=setTimeout(()=>{slow=true;c.abort()},4000);const stop=()=>c.abort();ttsStop.signal.addEventListener('abort',stop);
   ttsCache.set(k,fetch(SERVER_URL+'/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text.slice(0,1200),voice:$('#voice').value.slice(5)}),signal:c.signal})
-   .then(r=>{if(r.status===429||/wav/i.test(r.headers.get('content-type')||'')){voiceGone();return null}return r.ok?r.blob():null})
-   .then(b=>b&&b.size>200?b:null).catch(()=>{if(slow)voiceGone();return null})
+   .then(r=>{if(r.status===429){voiceGone(true);return null}if(!r.ok||!/mpeg|mp3/i.test(r.headers.get('content-type')||''))return null;slowN=0;return r.blob()})
+   .then(b=>b&&b.size>200?b:null).catch(()=>{if(slow&&++slowN>=3)voiceGone(false);return null})
    .finally(()=>{clearTimeout(tm);ttsStop.signal.removeEventListener('abort',stop)}))}
  return ttsCache.get(k)}
 function playBlob(b){return new Promise(res=>{const a=new Audio(URL.createObjectURL(b));curAudio=a;a.playbackRate=rate;
@@ -748,19 +749,20 @@ async function run(feed){let early=null,wipeP=null;const id=++runId;curFeed=feed
   if(o.t==='outline')applyOutline(o);
   else if(o.t==='scene'){if((o.clear||needWipe)&&(inkPrims.length||strokes.length)){thinking(false);wipeP=wipe(id)}needWipe=false;curTitle=String(o.title||'Lesson').slice(0,48);
    const tp=Number(o.topic);if(Number.isInteger(tp)&&tp>=0&&tp<outline.length){if(tp>curTopic&&curTopic>=0&&!doneTopics.has(curTopic))celebrate(outline[curTopic]);for(let q=0;q<tp;q++)doneTopics.add(q);curTopic=tp}else if(curTopic<0&&outline.length)curTopic=0;renderChips();glow();saveSoon()}
-  else if(o.t==='early'){thinking(false);say(o.say);early={say:o.say,p:speak(o.say,id)}}
-  else if(o.t==='step'){thinking(false);if(needWipe){needWipe=false;if(inkPrims.length||strokes.length)wipeP=wipeP||wipe(id)}if(wipeP){await wipeP;wipeP=null;if(id!==runId)return}o._played=1;const e=early&&early.say===String(o.say||'')?early.p:null;early=null;await playStep(o,id,e);if(id!==runId)return;if(!feed.q.length&&!feed.done)thinking(true)}
+  else if(o.t==='early'){early={say:o.say,...speakSync(o.say,id)}}
+  else if(o.t==='step'){if(needWipe){needWipe=false;if(inkPrims.length||strokes.length)wipeP=wipeP||wipe(id)}if(wipeP){await wipeP;wipeP=null;if(id!==runId)return}o._played=1;const e=early&&early.say===String(o.say||'')?early:null;early=null;await playStep(o,id,e);if(id!==runId)return;if(!feed.q.length&&!feed.done)thinking(true)}
   else if(o.t==='check'||o.t==='practice'||o.t==='end')close=o}
  thinking(false);if(wipeP){await wipeP;if(id!==runId)return}if(feed.err&&!close)return fail(feed.err,()=>run(gen(trim(hist))));await closeScene(close,id)}
+function speakSync(text,id){let res;const go=new Promise(r=>res=r);const p=speak(text,id,()=>{thinking(false);say(text);res()});p.then(res,res);return {p,go}}
 async function playStep(o,id,started){const P=[];(Array.isArray(o.draw)?o.draw:[]).slice(0,48).forEach(op=>{if(!op||typeof op!=='object')return;if(Array.isArray(op.pts))op.pts=op.pts.filter(q=>Array.isArray(q)&&q.length>=2&&isFinite(q[0])&&isFinite(q[1]));let p=[];try{p=compile(op).filter(q=>q&&isFinite(q.dur))}catch(e){p=[]}if(p.length){P.push(...p);try{boardOps.push({op,bb:bbox(p)})}catch(e){}}});
- const s=String(o.say||'');if(s&&!started)say(s);if(s)logChat('ai',s);const nat=P.reduce((a,p)=>a+p.dur+.12,0),est=estSec(s)*(started?.6:.88)*(muted?.7:1),sp=est?clamp(nat/est,.8,4):1.4;
- await Promise.all([started||speak(s,id),animate(P,sp,id)])}
+ const s=String(o.say||'');const v=s?(started||speakSync(s,id)):null;if(!v)thinking(false);if(v){await v.go;if(id!==runId)return}if(s)logChat('ai',s);const nat=P.reduce((a,p)=>a+p.dur+.12,0),est=estSec(s)*.88*(muted?.7:1),sp=est?clamp(nat/est,.8,4):1.4;
+ await Promise.all([v?v.p:null,animate(P,sp,id)])}
 async function closeScene(o,id){await restPen(id);if(id!==runId)return;if(!o)o={t:'check',q:'Does that make sense so far?'};
  if(o.t==='practice'){practice={task:String(o.task||o.q||''),answer:String(o.answer||''),q:String(o.q||o.task||'Your turn!')};const a=Array.isArray(o.area)?o.area.map(Number):null;
   if(a&&a.length===4&&a.every(isFinite)&&a.join()!==lastArea){lastArea=a.join();const P=[...compile({op:'rect',x:a[0],y:a[1],w:a[2],h:a[3],c:'gray',dash:true}),...compile({op:'text',x:a[0]+10,y:a[1]+26,s:'your turn',size:20,c:'gray'})];boardOps.push({op:{op:'practice answer box'},bb:bbox(P)});await animate(P,2.2,id);await restPen(id);if(id!==runId)return}
-  setMode('practice');say(practice.q);logChat('ai',practice.q);await speak(practice.q,id);if(id===runId)autoListen(true)}
- else if(o.t==='end'){setMode('end');burst();doneTopics=new Set(outline.map((_,i)=>i));renderChips();saveSoon();const s=String(o.say||'That’s the whole topic. Nice work!');say(s);await speak(s,id);if(id===runId)autoListen(true)}
- else{const s=String(o.q||'Does that make sense?');setMode('check',{q:s});say(s);logChat('ai',s);await speak(s,id);if(id===runId)autoListen(true)}}
+  setMode('practice');logChat('ai',practice.q);await speak(practice.q,id,()=>say(practice.q));if(id===runId)autoListen(true)}
+ else if(o.t==='end'){setMode('end');burst();doneTopics=new Set(outline.map((_,i)=>i));renderChips();saveSoon();const s=String(o.say||'That’s the whole topic. Nice work!');await speak(s,id,()=>say(s));if(id===runId)autoListen(true)}
+ else{const s=String(o.q||'Does that make sense?');setMode('check',{q:s});logChat('ai',s);await speak(s,id,()=>say(s));if(id===runId)autoListen(true)}}
 function fail(e,fn){const c=e&&e.code;retryFn=()=>{retryFn=null;fn()};
  const msg=c==='auth'?(SERVER_URL?'The lesson server refused the request. Check its setup.':'Your API key was rejected. Open Settings and check it.'):c==='nokey'?'Add your Claude API key in Settings to start live lessons.':c==='rate_limited'?'Marker is really busy right now. Give it a minute, then try again.':c==='not_granted'?'Marker needs your permission to continue. Tap Try again.':'I lost my train of thought and couldn’t reach the lesson server. Try again?';
  thinking(false);setMode('error',{msg});say(msg);restPen(runId)}

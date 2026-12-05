@@ -84,17 +84,17 @@ function toGemini(messages) {
   }
   return out;
 }
-function sseFromGemini(upstream, origin) {
+function sseFromGemini(rd, firstBytes, origin) {
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter(), enc = new TextEncoder();
   const send = o => w.write(enc.encode('data: ' + JSON.stringify(o) + '\n\n'));
   (async () => {
-    const rd = upstream.body.getReader(), dec = new TextDecoder();
-    let buf = '';
+    const dec = new TextDecoder();
+    let buf = '', pending = firstBytes;
     try {
       for (;;) {
-        const { value, done } = await rd.read();
-        if (done) break;
+        let value;
+        if (pending) { value = pending; pending = null; } else { const x = await rd.read(); if (x.done) break; value = x.value; }
         buf += dec.decode(value, { stream: true });
         let k;
         while ((k = buf.indexOf('\n')) >= 0) {
@@ -192,12 +192,13 @@ export default {
       const text = String(body.text || '').slice(0, MAX_TTS_CHARS).trim();
       if (!text) return fail(400, 'No text.', origin);
       const speaker = VOICES.includes(body.voice) ? body.voice : VOICES[0];
-      let audio = null;
-      try { audio = await env.AI.run('@cf/deepgram/aura-2-en', { text, speaker, encoding: 'mp3' }, { returnRawResponse: true }); } catch { audio = null; }
+      let audio = null, err = '';
+      try { audio = await env.AI.run('@cf/deepgram/aura-2-en', { text, speaker, encoding: 'mp3' }, { returnRawResponse: true }); } catch (e) { err = String(e && e.message || e); }
       const h = new Headers(cors(origin));
       h.set('cache-control', 'no-store');
       if (audio && (audio.status || 200) < 300) { h.set('content-type', 'audio/mpeg'); return new Response(audio.body, { status: 200, headers: h }); }
-      return fail(429, 'Natural voices are used up for today.', origin);
+      if ((audio && audio.status === 429) || /4006|neurons|daily free allocation/i.test(err)) return fail(429, 'Natural voices are used up for today.', origin);
+      return fail(503, 'The voice hiccuped. Try again.', origin);
     }
 
     if (!env.GEMINI_API_KEY) return fail(500, 'The GEMINI_API_KEY secret is not set.', origin);
@@ -207,18 +208,38 @@ export default {
     const max = Math.min(Number(body.max_tokens) || 1024, MAX_TOKENS);
     if (JSON.stringify(contents).length > 4000000) return fail(413, 'Request too large.', origin);
     const order = [MODELS.includes(body.model) ? body.model : MODELS[0], ...MODELS].filter((m, i, a) => a.indexOf(m) === i);
-    let last = null;
-    for (const model of order) {
+    const ctrls = [];
+    const start = async (model) => {
+      const c = new AbortController(); ctrls.push(c);
       const think = model.startsWith('gemini-2.5') ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
-      const call = (cfg) => fetch(GEMINI + model + ':streamGenerateContent?alt=sse', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: max, temperature: 0.7, ...cfg } }) });
+      const call = (cfg) => fetch(GEMINI + model + ':streamGenerateContent?alt=sse', { method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: max, temperature: 0.7, ...cfg } }) });
       let r = await call({ thinkingConfig: think });
       if (r.status === 400) r = await call({});
-      if (r.ok) return sseFromGemini(r, origin);
-      last = r;
-      if (![429, 404, 500, 503].includes(r.status)) break;
-    }
+      if (!r.ok) { const e = new Error('upstream'); e.r = r; throw e; }
+      const rd = r.body.getReader();
+      const first = await rd.read();
+      if (first.done) throw new Error('empty');
+      return { rd, bytes: first.value, c };
+    };
+    // Start the first model; if it hasn't begun answering in 1.2s (or fails), race the next one too.
+    let last = null;
+    let queue = order.slice();
+    const tryRace = () => new Promise((resolve) => {
+      let live = 0, done = false;
+      const launch = () => {
+        if (done || !queue.length) { if (!live && !done) { done = true; resolve(null); } return; }
+        const m = queue.shift(); live++;
+        start(m).then(w => { if (done) { try { w.c.abort(); } catch {} return; } done = true; resolve(w); },
+          e => { live--; if (e && e.r) last = e.r; if (!done) launch(); });
+      };
+      launch();
+      setTimeout(() => { if (!done && live < 2) launch(); }, 1200);
+    });
+    const win = await tryRace();
+    if (win) { for (const c of ctrls) if (c !== win.c) { try { c.abort(); } catch {} } return sseFromGemini(win.rd, win.bytes, origin); }
     let msg = 'The lesson service is unavailable.';
     try { msg = ((await last.json()).error || {}).message || msg; } catch {}
-    return fail(last.status === 429 ? 429 : 502, last.status === 429 ? 'Marker has hit today\'s free limit. Try again later.' : msg, origin);
+    const busy = last && last.status === 429;
+    return fail(busy ? 429 : 502, busy ? 'Marker has hit today\'s free limit. Try again later.' : msg, origin);
   },
 };
