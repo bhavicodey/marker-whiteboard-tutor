@@ -750,12 +750,14 @@ async function run(feed){let early=null,wipeP=null;const id=++runId;curFeed=feed
   else if(o.t==='scene'){if((o.clear||needWipe)&&(inkPrims.length||strokes.length)){thinking(false);wipeP=wipe(id)}needWipe=false;curTitle=String(o.title||'Lesson').slice(0,48);
    const tp=Number(o.topic);if(Number.isInteger(tp)&&tp>=0&&tp<outline.length){if(tp>curTopic&&curTopic>=0&&!doneTopics.has(curTopic))celebrate(outline[curTopic]);for(let q=0;q<tp;q++)doneTopics.add(q);curTopic=tp}else if(curTopic<0&&outline.length)curTopic=0;renderChips();glow();saveSoon()}
   else if(o.t==='early'){early={say:o.say,...speakSync(o.say,id)}}
-  else if(o.t==='step'){if(needWipe){needWipe=false;if(inkPrims.length||strokes.length)wipeP=wipeP||wipe(id)}if(wipeP){await wipeP;wipeP=null;if(id!==runId)return}o._played=1;const e=early&&early.say===String(o.say||'')?early:null;early=null;await playStep(o,id,e);if(id!==runId)return;if(!feed.q.length&&!feed.done)thinking(true)}
+  else if(o.t==='step'){if(needWipe){needWipe=false;if(inkPrims.length||strokes.length)wipeP=wipeP||wipe(id)}const wp=wipeP;wipeP=null;o._played=1;const e=early&&early.say===String(o.say||'')?early:null;early=null;await playStep(o,id,e,wp);if(id!==runId)return;if(!feed.q.length&&!feed.done)thinking(true)}
   else if(o.t==='check'||o.t==='practice'||o.t==='end')close=o}
  thinking(false);if(wipeP){await wipeP;if(id!==runId)return}if(feed.err&&!close)return fail(feed.err,()=>run(gen(trim(hist))));await closeScene(close,id)}
 function speakSync(text,id){let res;const go=new Promise(r=>res=r);const p=speak(text,id,()=>{thinking(false);say(text);res()});p.then(res,res);return {p,go}}
-async function playStep(o,id,started){const P=[];(Array.isArray(o.draw)?o.draw:[]).slice(0,48).forEach(op=>{if(!op||typeof op!=='object')return;if(Array.isArray(op.pts))op.pts=op.pts.filter(q=>Array.isArray(q)&&q.length>=2&&isFinite(q[0])&&isFinite(q[1]));let p=[];try{p=compile(op).filter(q=>q&&isFinite(q.dur))}catch(e){p=[]}if(p.length){P.push(...p);try{boardOps.push({op,bb:bbox(p)})}catch(e){}}});
- const s=String(o.say||'');const v=s?(started||speakSync(s,id)):null;if(!v)thinking(false);if(v){await v.go;if(id!==runId)return}if(s)logChat('ai',s);const nat=P.reduce((a,p)=>a+p.dur+.12,0),est=estSec(s)*.88*(muted?.7:1),sp=est?clamp(nat/est,.8,4):1.4;
+async function playStep(o,id,started,wp){const s=String(o.say||'');const v=s?(started||speakSync(s,id)):null;if(!v)thinking(false);
+ if(v){await v.go;if(id!==runId)return}if(wp){await wp;if(id!==runId)return}
+ const P=[];(Array.isArray(o.draw)?o.draw:[]).slice(0,48).forEach(op=>{if(!op||typeof op!=='object')return;if(Array.isArray(op.pts))op.pts=op.pts.filter(q=>Array.isArray(q)&&q.length>=2&&isFinite(q[0])&&isFinite(q[1]));let p=[];try{p=compile(op).filter(q=>q&&isFinite(q.dur))}catch(e){p=[]}if(p.length){P.push(...p);try{boardOps.push({op,bb:bbox(p)})}catch(e){}}});
+ if(s)logChat('ai',s);const nat=P.reduce((a,p)=>a+p.dur+.12,0),est=estSec(s)*.88*(muted?.7:1),sp=est?clamp(nat/est,.8,4):1.4;
  await Promise.all([v?v.p:null,animate(P,sp,id)])}
 async function closeScene(o,id){await restPen(id);if(id!==runId)return;if(!o)o={t:'check',q:'Does that make sense so far?'};
  if(o.t==='practice'){practice={task:String(o.task||o.q||''),answer:String(o.answer||''),q:String(o.q||o.task||'Your turn!')};const a=Array.isArray(o.area)?o.area.map(Number):null;
