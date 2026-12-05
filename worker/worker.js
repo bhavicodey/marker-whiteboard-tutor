@@ -117,6 +117,19 @@ function sseFromGemini(rd, firstBytes, origin) {
   return new Response(readable, { status: 200, headers: h });
 }
 
+async function speech(env, raw, voice, origin) {
+  const text = String(raw || '').slice(0, MAX_TTS_CHARS).trim();
+  if (!text) return fail(400, 'No text.', origin);
+  const speaker = VOICES.includes(voice) ? voice : VOICES[0];
+  let audio = null, err = '';
+  try { audio = await env.AI.run('@cf/deepgram/aura-2-en', { text, speaker, encoding: 'mp3' }, { returnRawResponse: true }); } catch (e) { err = String(e && e.message || e); }
+  const h = new Headers(cors(origin));
+  h.set('cache-control', 'no-store');
+  if (audio && (audio.status || 200) < 300) { h.set('content-type', 'audio/mpeg'); return new Response(audio.body, { status: 200, headers: h }); }
+  if ((audio && audio.status === 429) || /4006|neurons|daily free allocation/i.test(err)) return fail(429, 'Natural voices are used up for today.', origin);
+  return fail(503, 'The voice hiccuped. Try again.', origin);
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
@@ -183,22 +196,18 @@ export default {
       return fail(405, 'Not allowed.', origin);
     }
 
+    if (path === '/tts' && req.method === 'GET') {
+      if (limited('tts:' + ip, TTS_PER_MINUTE)) return fail(429, 'Too many voice requests.', origin);
+      const q = new URL(req.url).searchParams;
+      return speech(env, q.get('t'), q.get('v'), origin);
+    }
     if (req.method !== 'POST') return fail(405, 'Use POST.', origin);
     let body;
     try { body = await req.json(); } catch { return fail(400, 'Bad request.', origin); }
 
     if (path === '/tts') {
       if (limited('tts:' + ip, TTS_PER_MINUTE)) return fail(429, 'Too many voice requests.', origin);
-      const text = String(body.text || '').slice(0, MAX_TTS_CHARS).trim();
-      if (!text) return fail(400, 'No text.', origin);
-      const speaker = VOICES.includes(body.voice) ? body.voice : VOICES[0];
-      let audio = null, err = '';
-      try { audio = await env.AI.run('@cf/deepgram/aura-2-en', { text, speaker, encoding: 'mp3' }, { returnRawResponse: true }); } catch (e) { err = String(e && e.message || e); }
-      const h = new Headers(cors(origin));
-      h.set('cache-control', 'no-store');
-      if (audio && (audio.status || 200) < 300) { h.set('content-type', 'audio/mpeg'); return new Response(audio.body, { status: 200, headers: h }); }
-      if ((audio && audio.status === 429) || /4006|neurons|daily free allocation/i.test(err)) return fail(429, 'Natural voices are used up for today.', origin);
-      return fail(503, 'The voice hiccuped. Try again.', origin);
+      return speech(env, body.text, body.voice, origin);
     }
 
     if (!env.GEMINI_API_KEY) return fail(500, 'The GEMINI_API_KEY secret is not set.', origin);

@@ -669,10 +669,10 @@ const ACKS={q:'Good question! Let me show you.',got:'Great, let’s keep going.'
 let ackP=Promise.resolve(),lastSpoken='';
 function warmAcks(){if(natural()&&!muted)Object.values(ACKS).forEach(t=>voiceFor(t))}
 let ackTimer=0;
-function ack(k){if(muted||!natural()||!ACKS[k])return;clearTimeout(ackTimer);ackP=Promise.resolve();ackTimer=setTimeout(()=>{ackTimer=0;ackP=voiceFor(ACKS[k]).then(b=>b&&!muted?playBlob(b):null).catch(()=>{})},750)}
+function ack(k){if(muted||!natural()||!ACKS[k])return;clearTimeout(ackTimer);ackP=Promise.resolve();ackTimer=setTimeout(()=>{ackTimer=0;ackP=voiceFor(ACKS[k]).then(b=>b&&!muted?playClip(b):null).catch(()=>{})},750)}
 async function speak(text,id,onStart){text=String(text||'').slice(0,1900);let fired=false;const go=()=>{if(!fired){fired=true;try{onStart&&onStart()}catch(e){}}};if(!text){go();return}lastSpoken=text;
  if(!muted&&natural()){if(ackTimer){clearTimeout(ackTimer);ackTimer=0}await ackP;if(id!==runId)return;const cs=chunks(text),ps=cs.map(c=>voiceFor(c));let k=0;
-  for(;k<cs.length;k++){const b=await ps[k];if(id!==runId)return;if(!b)break;go();await playBlob(b);if(id!==runId)return}
+  for(;k<cs.length;k++){const b=await ps[k];if(id!==runId)return;if(!b)break;go();await playClip(b);if(id!==runId)return}
   if(k>=cs.length)return;text=cs.slice(k).join(' ')}
  go();try{if(!muted&&tts)await tts.speak(text,{voice:$('#voice').value,rate});
   else if(!muted&&synth){await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.rate=rate;u.voice=synth.getVoices().find(v=>v.name===$('#voice').value)||bestBrowserVoice();u.onend=u.onerror=r;synth.cancel();synth.speak(u);eqOn(true);setTimeout(r,(estSec(text)*2+6)*1000)});eqOn(false)}
@@ -705,17 +705,25 @@ function unlockAudio(){if(unlockAudio.done)return;unlockAudio.done=1;try{if(synt
 ['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 let slowN=0;
 function voiceGone(remember){if(voiceOut)return;voiceOut=true;try{ttsStop.abort()}catch(e){}ttsCache.clear();if(remember)try{localStorage.setItem('marker.voiceOutDay',new Date().toISOString().slice(0,10))}catch(e){}toast('Natural voices are used up for today, so Marker is using your browser’s voice for now.')}
-function voiceFor(text){if(!natural())return Promise.resolve(null);text=String(text||'').slice(0,1900);const k=$('#voice').value+'|'+text;
+let streamOK=true;
+function blobClip(text,v){const c=new AbortController();let slow=false;const tm=setTimeout(()=>{slow=true;c.abort()},4000);const stop=()=>c.abort();ttsStop.signal.addEventListener('abort',stop);
+ return fetch(SERVER_URL+'/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,voice:v}),signal:c.signal})
+  .then(r=>{if(r.status===429){voiceGone(true);return null}if(!r.ok||!/mpeg|mp3/i.test(r.headers.get('content-type')||''))return null;slowN=0;return r.blob()})
+  .then(b=>b&&b.size>200?{blob:b}:null).catch(()=>{if(slow&&++slowN>=3)voiceGone(false);return null})
+  .finally(()=>{clearTimeout(tm);ttsStop.signal.removeEventListener('abort',stop)})}
+function streamClip(text,v){return new Promise(res=>{const a=new Audio();a.crossOrigin='anonymous';a.preload='auto';let done=false;
+ const fin=x=>{if(done)return;done=true;clearTimeout(tm);ttsStop.signal.removeEventListener('abort',stop);res(x)};const stop=()=>{try{a.removeAttribute('src');a.load()}catch(e){}fin(null)};ttsStop.signal.addEventListener('abort',stop);
+ const tm=setTimeout(()=>fin('slow'),4000);a.addEventListener('canplay',()=>{slowN=0;fin({el:a})},{once:true});a.addEventListener('error',()=>fin('err'),{once:true});
+ a.src=SERVER_URL+'/tts?v='+encodeURIComponent(v)+'&t='+encodeURIComponent(text);try{a.load()}catch(e){fin('err')}})}
+function voiceFor(text){if(!natural())return Promise.resolve(null);text=String(text||'').slice(0,1200);const v=$('#voice').value.slice(5);const k=v+'|'+text;
  if(!ttsCache.has(k)){if(ttsCache.size>60)ttsCache.delete(ttsCache.keys().next().value);
-  const c=new AbortController();let slow=false;const tm=setTimeout(()=>{slow=true;c.abort()},4000);const stop=()=>c.abort();ttsStop.signal.addEventListener('abort',stop);
-  ttsCache.set(k,fetch(SERVER_URL+'/tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text.slice(0,1200),voice:$('#voice').value.slice(5)}),signal:c.signal})
-   .then(r=>{if(r.status===429){voiceGone(true);return null}if(!r.ok||!/mpeg|mp3/i.test(r.headers.get('content-type')||''))return null;slowN=0;return r.blob()})
-   .then(b=>b&&b.size>200?b:null).catch(()=>{if(slow&&++slowN>=3)voiceGone(false);return null})
-   .finally(()=>{clearTimeout(tm);ttsStop.signal.removeEventListener('abort',stop)}))}
+  ttsCache.set(k,(streamOK?streamClip(text,v):Promise.resolve('skip')).then(x=>{if(x&&typeof x==='object')return x;if(x==='slow'&&++slowN>=3){voiceGone(false);return null}
+   return blobClip(text,v).then(c=>{if(c&&x==='err')streamOK=false;return c})}))}
  return ttsCache.get(k)}
-function playBlob(b){return new Promise(res=>{const a=new Audio(URL.createObjectURL(b));curAudio=a;a.playbackRate=rate;
- const done=()=>{if(a._fin)return;a._fin=1;eqOn(false);if(curAudio===a)curAudio=null;URL.revokeObjectURL(a.src);res()};
- a._done=done;a.onplay=()=>eqOn(true);a.onended=done;a.onerror=done;if(paused)return;a.play().catch(done)})}
+function playClip(c){return new Promise(res=>{const a=c.el||new Audio(URL.createObjectURL(c.blob));curAudio=a;try{if(c.el&&a.ended)a.currentTime=0}catch(e){}a.playbackRate=rate;
+ const done=()=>{if(a._fin)return;a._fin=1;eqOn(false);if(curAudio===a)curAudio=null;if(!c.el)URL.revokeObjectURL(a.src);res()};
+ a._fin=0;a._done=done;a.onplay=()=>eqOn(true);a.onended=done;a.onerror=done;if(paused)return;a.play().catch(done)})}
+function playBlob(b){return playClip(b&&b.blob?b:{blob:b})}
 function stopAudio(){clearTimeout(ackTimer);ackTimer=0;if(curAudio){const a=curAudio;safe(()=>a.pause());a._done()}}
 const thinking=v=>{penEl.classList.toggle('think',v);$('.stage').classList.toggle('thinking',v);if(v)$('.tutor').dataset.s='think';else if(mode==='busy')$('.tutor').dataset.s='busy';$('#thk').hidden=!v;setStatus(v?'Thinking…':(STATUS[mode]||''))};
 
